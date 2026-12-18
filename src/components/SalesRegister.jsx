@@ -63,11 +63,15 @@ export function SalesRegister({ products, customers, onSell }) {
         toast.success('Venta registrada con éxito');
     };
 
+    const removeFromCart = (idxToRemove) => {
+        setCart(prev => prev.filter((_, idx) => idx !== idxToRemove));
+    };
+
     const grandTotal = cart.reduce((acc, item) => acc + item.subtotal, 0);
 
     return (
         <div className="sales-register card">
-            <h2>Registrar Venta</h2>
+            <h2 style={{ marginBottom: '1rem' }}>Registrar Venta</h2>
 
             <div className="form-group">
                 <label>Cliente (Opcional)</label>
@@ -77,15 +81,15 @@ export function SalesRegister({ products, customers, onSell }) {
                 </select>
             </div>
 
-            <form onSubmit={addToCart} className="form-row" style={{ alignItems: 'end' }}>
-                <div className="form-group" style={{ flex: 2 }}>
+            <form onSubmit={addToCart} className="sales-add-form">
+                <div className="form-group sales-add-form__product">
                     <label>Producto</label>
                     <input
                         type="text"
                         placeholder="Buscar producto..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        style={{ marginBottom: '0.5rem', width: '100%', padding: '0.5rem' }}
+                        style={{ marginBottom: '0.5rem' }}
                     />
                     <select value={selectedProduct} onChange={e => setSelectedProduct(e.target.value)} required>
                         <option value="">Seleccionar...</option>
@@ -114,18 +118,29 @@ export function SalesRegister({ products, customers, onSell }) {
 
             {/* Cart Preview */}
             {cart.length > 0 && (
-                <div className="cart-preview" style={{ marginTop: '1rem', borderTop: '1px solid #333', paddingTop: '1rem' }}>
-                    <h4>Carrito</h4>
+                <div className="cart-preview" style={{ marginTop: '1.25rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '1rem' }}>
+                    <h4 style={{ marginBottom: '0.5rem' }}>Carrito</h4>
                     <ul style={{ listStyle: 'none', marginBottom: '1rem' }}>
                         {cart.map((item, idx) => (
-                            <li key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.5rem 0' }}>
+                            <li key={idx} className="sales-cart-item">
                                 <span>{item.quantity}x {item.product.name}</span>
-                                <span>${item.subtotal.toFixed(2)}</span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
+                                    <strong>${item.subtotal.toFixed(2)}</strong>
+                                    <button
+                                        type="button"
+                                        className="btn-icon btn-icon--sm"
+                                        onClick={() => removeFromCart(idx)}
+                                        aria-label="Quitar producto"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
                             </li>
                         ))}
                     </ul>
-                    <div style={{ textAlign: 'right', fontSize: '1.2rem', fontWeight: 'bold', marginBottom: '1rem' }}>
-                        Total: ${grandTotal.toFixed(2)}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.2rem', fontWeight: 'bold', marginBottom: '1rem' }}>
+                        <span>Total</span>
+                        <span>${grandTotal.toFixed(2)}</span>
                     </div>
                     <button onClick={handleCheckout} className="btn btn-primary" style={{ backgroundColor: 'var(--color-success)' }}>
                         CONFIRMAR VENTA

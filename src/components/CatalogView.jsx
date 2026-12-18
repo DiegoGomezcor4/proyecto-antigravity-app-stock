@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { WhatsAppButton } from './WhatsAppButton';
+import { BrandLogo } from './BrandLogo';
 
 export function CatalogView({ onRequestLogin }) {
     const [products, setProducts] = useState([]);
@@ -76,81 +77,67 @@ export function CatalogView({ onRequestLogin }) {
         window.open(url, '_blank');
     };
 
+    const totalItems = cart.reduce((a, c) => a + c.qty, 0);
+
     return (
         <div className="catalog-view">
-            <header className="app-header" style={{ marginBottom: '1rem', padding: '1rem 0', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Catálogo Online</h1>
-                    <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+            <header className="catalog-header">
+                <div className="catalog-header__inner">
+                    <BrandLogo size="sm" subtitle="Catálogo Online" />
+                    <div className="catalog-header__actions">
                         <button
-                            className="btn-primary"
+                            className="cart-trigger-btn"
                             onClick={() => setIsCartOpen(!isCartOpen)}
-                            style={{ position: 'relative' }}
+                            aria-label="Abrir carrito"
                         >
-                            🛒 Carrito ({cart.reduce((a, c) => a + c.qty, 0)})
+                            <span>🛒</span>
+                            <span className="cart-trigger-btn__label">Carrito</span>
+                            <span className="cart-trigger-btn__badge">{totalItems}</span>
                         </button>
                         <button
+                            className="admin-login-btn"
                             onClick={onRequestLogin}
-                            style={{ background: 'none', border: '1px solid rgba(255,255,255,0.3)', color: 'white', padding: '0.4rem 0.8rem', borderRadius: '4px', fontSize: '0.8rem', cursor: 'pointer' }}
                         >
-                            Admin Login
+                            Admin
                         </button>
                     </div>
                 </div>
             </header>
 
-            <div className="main-layout" style={{ gridTemplateColumns: isCartOpen ? '1fr 350px' : '1fr' }}>
-                {/* Product Grid */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                    <div className="search-bar" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+            <div className={`catalog-layout ${isCartOpen ? 'catalog-layout--cart-open' : ''}`}>
+                {/* Product Grid / List */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 0 }}>
+                    <div className="search-toolbar">
                         <input
                             type="text"
                             placeholder="Buscar en el catálogo..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            style={{
-                                flex: 1,
-                                minWidth: '250px',
-                                padding: '1rem',
-                                fontSize: '1.1rem',
-                                borderRadius: '8px',
-                                border: '1px solid var(--color-border)',
-                                backgroundColor: 'rgba(255,255,255,0.05)',
-                                color: 'white'
-                            }}
+                            className="search-toolbar__input"
                         />
                         <select
                             value={stockFilter}
                             onChange={(e) => setStockFilter(e.target.value)}
-                            style={{
-                                padding: '1rem',
-                                fontSize: '1.1rem',
-                                borderRadius: '8px',
-                                border: '1px solid var(--color-border)',
-                                backgroundColor: 'rgba(255,255,255,0.05)',
-                                color: 'white',
-                                minWidth: '180px',
-                                cursor: 'pointer'
-                            }}
+                            className="search-toolbar__select"
                         >
-                            <option value="all" style={{ color: 'black' }}>Todos los productos</option>
-                            <option value="in_stock" style={{ color: 'black' }}>Con stock</option>
-                            <option value="out_of_stock" style={{ color: 'black' }}>Sin stock</option>
+                            <option value="all">Todos los productos</option>
+                            <option value="in_stock">Con stock</option>
+                            <option value="out_of_stock">Sin stock</option>
                         </select>
-                        <div className="view-toggle" style={{ border: '1px solid var(--color-border)', backgroundColor: 'rgba(255,255,255,0.05)' }}>
-                            <button 
-                                className={viewMode === 'grid' ? 'active' : ''} 
+                        <div className="view-toggle">
+                            <button
+                                className={viewMode === 'grid' ? 'active' : ''}
                                 onClick={() => setViewMode('grid')}
                                 title="Vista Cuadrícula"
-                                style={{ padding: '0 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                aria-label="Vista Cuadrícula"
                             >
                                 ⊞
                             </button>
-                            <button 
-                                className={viewMode === 'list' ? 'active' : ''} 
+                            <button
+                                className={viewMode === 'list' ? 'active' : ''}
                                 onClick={() => setViewMode('list')}
                                 title="Vista Lista"
-                                style={{ padding: '0 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                aria-label="Vista Lista"
                             >
                                 ☰
                             </button>
@@ -158,8 +145,8 @@ export function CatalogView({ onRequestLogin }) {
                     </div>
 
                     {filteredProducts.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '3rem', color: 'rgba(255,255,255,0.6)' }}>
-                            <p style={{ fontSize: '1.2rem' }}>No encontramos lo que buscas.</p>
+                        <div className="empty-state card">
+                            <p style={{ fontSize: '1.1rem' }}>No encontramos lo que buscas.</p>
                             <small>Prueba con otro término de búsqueda.</small>
                         </div>
                     ) : (
@@ -194,55 +181,73 @@ export function CatalogView({ onRequestLogin }) {
                                             </div>
                                         )}
                                     </div>
-
                                 );
                             })}
                         </div>
                     )}
                 </div>
 
-                {/* Floating/Fixed Cart */}
+                {/* Desktop Sidebar / Mobile Bottom Sheet Cart */}
                 {isCartOpen && (
-                    <aside className="card" style={{ height: 'fit-content', position: 'sticky', top: '1rem' }}>
-                        <h2>Tu Pedido</h2>
-                        {cart.length === 0 ? (
-                            <p style={{ color: 'var(--color-text-secondary)' }}>El carrito está vacío.</p>
-                        ) : (
-                            <>
-                                <ul style={{ listStyle: 'none', marginBottom: '1.5rem' }}>
-                                    {cart.map(item => (
-                                        <li key={item.id} style={{ padding: '0.8rem 0', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                                                <span style={{ fontWeight: '500' }}>{item.name}</span>
-                                                <span>${(item.price * item.qty).toFixed(2)}</span>
-                                            </div>
-                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                                                    <button className="btn-icon" style={{ width: '24px', height: '24px', fontSize: '1rem' }} onClick={() => updateQty(item.id, -1)}>-</button>
-                                                    <span>{item.qty}</span>
-                                                    <button className="btn-icon" style={{ width: '24px', height: '24px', fontSize: '1rem' }} onClick={() => updateQty(item.id, 1)}>+</button>
-                                                </div>
-                                                <button className="btn-danger-outline" style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem' }} onClick={() => removeFromCart(item.id)}>x</button>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                                <div style={{ marginBottom: '1.5rem', fontSize: '1.2rem', fontWeight: 'bold', textAlign: 'right' }}>
-                                    Total: ${total.toFixed(2)}
-                                </div>
+                    <>
+                        <div
+                            className="cart-backdrop"
+                            onClick={() => setIsCartOpen(false)}
+                            aria-hidden="true"
+                        />
+                        <aside className="card cart-drawer" aria-label="Tu Pedido">
+                            <div className="cart-drawer__header">
+                                <h2>Tu Pedido ({totalItems})</h2>
                                 <button
-                                    className="btn"
-                                    style={{ backgroundColor: '#25D366', color: 'white', width: '100%' }}
-                                    onClick={handleWhatsAppOrder}
+                                    className="btn-icon btn-icon--sm"
+                                    onClick={() => setIsCartOpen(false)}
+                                    aria-label="Cerrar carrito"
                                 >
-                                    📱 Pedir por WhatsApp
+                                    ✕
                                 </button>
-                            </>
-                        )}
-                    </aside>
+                            </div>
+                            {cart.length === 0 ? (
+                                <p style={{ color: 'var(--color-text-secondary)', padding: '1rem 0' }}>El carrito está vacío.</p>
+                            ) : (
+                                <>
+                                    <ul className="cart-drawer__list">
+                                        {cart.map(item => (
+                                            <li key={item.id} className="cart-drawer__item">
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                                                    <span style={{ fontWeight: '500' }}>{item.name}</span>
+                                                    <span style={{ fontWeight: '600', whiteSpace: 'nowrap' }}>${(item.price * item.qty).toFixed(2)}</span>
+                                                </div>
+                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                                                        <button className="btn-icon btn-icon--sm" onClick={() => updateQty(item.id, -1)} aria-label="Disminuir cantidad">-</button>
+                                                        <span style={{ minWidth: '24px', textAlign: 'center', fontWeight: '600' }}>{item.qty}</span>
+                                                        <button className="btn-icon btn-icon--sm" onClick={() => updateQty(item.id, 1)} aria-label="Aumentar cantidad">+</button>
+                                                    </div>
+                                                    <button className="btn-danger-outline" style={{ padding: '0.25rem 0.6rem', minHeight: '32px' }} onClick={() => removeFromCart(item.id)}>Quitar</button>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <div className="cart-drawer__footer">
+                                        <div style={{ marginBottom: '1rem', fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between' }}>
+                                            <span>Total</span>
+                                            <span>${total.toFixed(2)}</span>
+                                        </div>
+                                        <button
+                                            className="btn"
+                                            style={{ backgroundColor: '#25D366', color: 'white', width: '100%' }}
+                                            onClick={handleWhatsAppOrder}
+                                        >
+                                            📱 Pedir por WhatsApp
+                                        </button>
+                                    </div>
+                                </>
+                            )}
+                        </aside>
+                    </>
                 )}
             </div>
-            <WhatsAppButton />
+            {!isCartOpen && <WhatsAppButton />}
         </div>
     );
 }

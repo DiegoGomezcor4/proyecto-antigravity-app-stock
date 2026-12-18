@@ -153,7 +153,7 @@ export function ProductForm({ onAdd, onUpdate, editingProduct, onCancelEdit }) {
                 </div>
             </div>
 
-            <div className="form-row">
+            <div className="form-row--3">
                 <div className="form-group">
                     <label htmlFor="cost">Costo ($)</label>
                     <input

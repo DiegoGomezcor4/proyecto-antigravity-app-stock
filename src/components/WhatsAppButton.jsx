@@ -6,31 +6,13 @@ export function WhatsAppButton() {
             href="https://wa.me/5493794145743"
             target="_blank"
             rel="noopener noreferrer"
-            style={{
-                position: 'fixed',
-                bottom: '2rem',
-                right: '2rem',
-                backgroundColor: '#25D366',
-                color: 'white',
-                borderRadius: '50%',
-                width: '60px',
-                height: '60px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
-                zIndex: 1000,
-                transition: 'transform 0.3s ease',
-                textDecoration: 'none'
-            }}
-            onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.1)'}
-            onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
+            className="whatsapp-float"
             aria-label="Contactar por WhatsApp"
         >
             <svg
                 xmlns="http://www.w3.org/2000/svg"
-                width="35"
-                height="35"
+                width="30"
+                height="30"
                 viewBox="0 0 24 24"
                 fill="currentColor"
             >

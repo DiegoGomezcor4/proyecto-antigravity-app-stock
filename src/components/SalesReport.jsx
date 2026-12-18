@@ -7,60 +7,94 @@ export function SalesReport({ sales, onVoid }) {
 
     return (
         <div className="sales-report">
-            <div className="stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '2rem' }}>
-                <div className="card" style={{ textAlign: 'center' }}>
-                    <h3 style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>Ventas Totales</h3>
-                    <p style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--color-primary)' }}>${totalSales.toFixed(2)}</p>
+            <div className="report-stats-grid">
+                <div className="card kpi-card" style={{ textAlign: 'center' }}>
+                    <h3 className="kpi-card__label">Ventas Totales</h3>
+                    <p className="kpi-card__value" style={{ color: 'var(--color-primary)' }}>${totalSales.toFixed(2)}</p>
                 </div>
-                <div className="card" style={{ textAlign: 'center' }}>
-                    <h3 style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>Ganancia Estimada</h3>
-                    <p style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--color-success)' }}>${totalProfit.toFixed(2)}</p>
+                <div className="card kpi-card" style={{ textAlign: 'center' }}>
+                    <h3 className="kpi-card__label">Ganancia Estimada</h3>
+                    <p className="kpi-card__value" style={{ color: 'var(--color-success)' }}>${totalProfit.toFixed(2)}</p>
                 </div>
-                <div className="card" style={{ textAlign: 'center' }}>
-                    <h3 style={{ color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>Margen Promedio</h3>
-                    <p style={{ fontSize: '2rem', fontWeight: 'bold' }}>{marginPercent}%</p>
+                <div className="card kpi-card" style={{ textAlign: 'center' }}>
+                    <h3 className="kpi-card__label">Margen Promedio</h3>
+                    <p className="kpi-card__value">{marginPercent}%</p>
                 </div>
             </div>
 
             <div className="card">
                 <h3>Historial de Ventas</h3>
                 {sales.length === 0 ? (
-                    <p style={{ color: 'var(--color-text-secondary)' }}>No hay ventas registradas aún.</p>
+                    <p style={{ color: 'var(--color-text-secondary)', marginTop: '0.75rem' }}>No hay ventas registradas aún.</p>
                 ) : (
-                    <table style={{ width: '100%', textAlign: 'left', marginTop: '1rem', borderCollapse: 'collapse' }}>
-                        <thead>
-                            <tr style={{ borderBottom: '1px solid #333' }}>
-                                <th style={{ padding: '0.5rem' }}>Fecha</th>
-                                <th style={{ padding: '0.5rem' }}>Items</th>
-                                <th style={{ padding: '0.5rem' }}>Total</th>
-                                <th style={{ padding: '0.5rem' }}>Ganancia</th>
-                                <th style={{ padding: '0.5rem' }}>Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
+                    <>
+                        {/* Desktop Table */}
+                        <div className="sales-table-wrapper">
+                            <table className="sales-table">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Items</th>
+                                        <th>Total</th>
+                                        <th>Ganancia</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {sales.map(sale => {
+                                        const saleCost = sale.total_cost || sale.totalCost || 0;
+                                        const saleProfit = sale.total - saleCost;
+
+                                        return (
+                                            <tr key={sale.id}>
+                                                <td>{new Date(sale.date).toLocaleDateString()} {new Date(sale.date).toLocaleTimeString()}</td>
+                                                <td>{sale.items ? sale.items.length : 0} items</td>
+                                                <td>${sale.total.toFixed(2)}</td>
+                                                <td style={{ color: 'var(--color-success)' }}>
+                                                    {saleCost > 0 ? `$${saleProfit.toFixed(2)}` : '-'}
+                                                </td>
+                                                <td>
+                                                    <button className="btn-danger-outline" onClick={() => onVoid(sale)} style={{ fontSize: '0.8rem', padding: '0.25rem 0.6rem', minHeight: '32px' }}>
+                                                        Anular
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Mobile Sale Cards */}
+                        <div className="sales-mobile-list">
                             {sales.map(sale => {
-                                // Fix: Resolve cost for each row
                                 const saleCost = sale.total_cost || sale.totalCost || 0;
                                 const saleProfit = sale.total - saleCost;
 
                                 return (
-                                    <tr key={sale.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                                        <td style={{ padding: '0.5rem' }}>{new Date(sale.date).toLocaleDateString()} {new Date(sale.date).toLocaleTimeString()}</td>
-                                        <td style={{ padding: '0.5rem' }}>{sale.items ? sale.items.length : 0} items</td>
-                                        <td style={{ padding: '0.5rem' }}>${sale.total.toFixed(2)}</td>
-                                        <td style={{ padding: '0.5rem', color: 'var(--color-success)' }}>
-                                            {saleCost > 0 ? `$${saleProfit.toFixed(2)}` : '-'}
-                                        </td>
-                                        <td style={{ padding: '0.5rem' }}>
-                                            <button className="btn-danger-outline" onClick={() => onVoid(sale)} style={{ fontSize: '0.8rem', padding: '0.2rem 0.5rem' }}>
+                                    <div key={sale.id} className="sale-mobile-card">
+                                        <div className="sale-mobile-card__top">
+                                            <span>{new Date(sale.date).toLocaleDateString()} · {new Date(sale.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                            <span>{sale.items ? sale.items.length : 0} items</span>
+                                        </div>
+                                        <div className="sale-mobile-card__bottom">
+                                            <div>
+                                                <div style={{ fontSize: '1.15rem', fontWeight: '700' }}>${sale.total.toFixed(2)}</div>
+                                                {saleCost > 0 && (
+                                                    <div style={{ fontSize: '0.82rem', color: 'var(--color-success)' }}>
+                                                        Ganancia: ${saleProfit.toFixed(2)}
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <button className="btn-danger-outline" onClick={() => onVoid(sale)}>
                                                 Anular
                                             </button>
-                                        </td>
-                                    </tr>
+                                        </div>
+                                    </div>
                                 );
                             })}
-                        </tbody>
-                    </table>
+                        </div>
+                    </>
                 )}
             </div>
         </div>

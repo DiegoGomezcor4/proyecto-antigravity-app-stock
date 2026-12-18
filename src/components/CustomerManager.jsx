@@ -74,17 +74,17 @@ export function CustomerManager({ customers, onAdd, onUpdate, onDelete }) {
             </form>
 
             <div className="customers-list">
-                <h3>Lista de Clientes ({customers.length})</h3>
+                <h3 style={{ marginBottom: '0.85rem' }}>Lista de Clientes ({customers.length})</h3>
                 {customers.map(customer => (
-                    <div key={customer.id} className="card" style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div>
+                    <div key={customer.id} className="card customer-card">
+                        <div className="customer-card__info">
                             <strong>{customer.name}</strong>
-                            <div style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
+                            <div className="customer-card__meta">
                                 {customer.contact} {customer.email && `• ${customer.email}`}
                             </div>
                         </div>
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
-                            <button className="btn-icon" onClick={() => startEdit(customer)} style={{ fontSize: '1rem', width: 'auto', padding: '0 0.5rem' }}>✏️</button>
+                        <div className="customer-card__actions">
+                            <button className="btn-icon" onClick={() => startEdit(customer)} aria-label="Editar cliente">✏️</button>
                             <button className="btn-danger-outline" onClick={() => {
                                 if (confirm('¿Estás seguro de eliminar este cliente?')) {
                                     onDelete(customer.id);

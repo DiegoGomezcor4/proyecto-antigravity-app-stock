@@ -56,72 +56,70 @@ export function Dashboard({ products, sales }) {
 
     return (
         <div className="dashboard-container">
-            <h2>Panel de Control</h2>
+            <h2 className="dashboard-title">Panel de Control</h2>
 
-            <div className="stats-grid" style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '1rem',
-                marginBottom: '2rem'
-            }}>
-                <div className="card" style={{ borderLeft: '4px solid var(--color-primary)' }}>
-                    <h3 style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>Ventas Hoy</h3>
-                    <p style={{ fontSize: '1.8rem', fontWeight: 'bold' }}>${stats.revenueToday.toFixed(2)}</p>
+            <div className="stats-grid">
+                <div className="card kpi-card" style={{ borderLeft: '4px solid var(--color-primary)' }}>
+                    <h3 className="kpi-card__label">Ventas Hoy</h3>
+                    <p className="kpi-card__value">${stats.revenueToday.toFixed(2)}</p>
                 </div>
-                <div className="card" style={{ borderLeft: '4px solid var(--color-success)' }}>
-                    <h3 style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>Ganancia Hoy</h3>
-                    <p style={{ fontSize: '1.8rem', fontWeight: 'bold' }}>${stats.profitToday.toFixed(2)}</p>
+                <div className="card kpi-card" style={{ borderLeft: '4px solid var(--color-success)' }}>
+                    <h3 className="kpi-card__label">Ganancia Hoy</h3>
+                    <p className="kpi-card__value">${stats.profitToday.toFixed(2)}</p>
                 </div>
-                <div 
-                    className="card" 
-                    style={{ borderLeft: '4px solid var(--color-danger)', cursor: stats.lowStockCount > 0 ? 'pointer' : 'default', transition: 'transform 0.2s', '&:hover': { transform: 'scale(1.02)' } }}
+                <div
+                    className={`card kpi-card ${stats.lowStockCount > 0 ? 'kpi-card--clickable' : ''}`}
+                    style={{ borderLeft: '4px solid var(--color-danger)' }}
                     onClick={() => stats.lowStockCount > 0 && setShowLowStockModal(true)}
-                    title={stats.lowStockCount > 0 ? "Haz clic para ver los productos" : ""}
+                    title={stats.lowStockCount > 0 ? 'Haz clic para ver los productos' : ''}
                 >
-                    <h3 style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>Stock Bajo</h3>
-                    <p style={{ fontSize: '1.8rem', fontWeight: 'bold', color: stats.lowStockCount > 0 ? 'var(--color-danger)' : 'inherit' }}>
+                    <h3 className="kpi-card__label">Stock Bajo</h3>
+                    <p className="kpi-card__value" style={{ color: stats.lowStockCount > 0 ? 'var(--color-danger)' : 'inherit' }}>
                         {stats.lowStockCount}
                     </p>
                 </div>
-                <div className="card" style={{ borderLeft: '4px solid var(--color-text-secondary)' }}>
-                    <h3 style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>Total Productos</h3>
-                    <p style={{ fontSize: '1.8rem', fontWeight: 'bold' }}>{stats.totalProducts}</p>
+                <div className="card kpi-card" style={{ borderLeft: '4px solid var(--color-text-secondary)' }}>
+                    <h3 className="kpi-card__label">Total Productos</h3>
+                    <p className="kpi-card__value">{stats.totalProducts}</p>
                 </div>
             </div>
 
-            <div className="card" style={{ height: '400px' }}>
-                <h3 style={{ marginBottom: '1rem' }}>Ventas últimos 7 días</h3>
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={stats.chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                        <XAxis dataKey="name" stroke="var(--color-text-secondary)" />
-                        <YAxis stroke="var(--color-text-secondary)" />
-                        <Tooltip
-                            contentStyle={{ backgroundColor: 'var(--color-bg-secondary)', borderColor: '#333' }}
-                            itemStyle={{ color: 'var(--color-text-primary)' }}
-                        />
-                        <Legend />
-                        <Bar dataKey="ventas" name="Ventas ($)" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                </ResponsiveContainer>
+            <div className="card chart-card">
+                <h3 className="chart-card__title">Ventas últimos 7 días</h3>
+                <div className="chart-container">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={stats.chartData} margin={{ top: 5, right: 10, left: -12, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                            <XAxis dataKey="name" stroke="var(--color-text-secondary)" tick={{ fontSize: 12 }} />
+                            <YAxis stroke="var(--color-text-secondary)" tick={{ fontSize: 12 }} />
+                            <Tooltip
+                                contentStyle={{ backgroundColor: 'var(--color-bg-secondary)', borderColor: '#334155', borderRadius: '8px' }}
+                                itemStyle={{ color: 'var(--color-text-primary)' }}
+                            />
+                            <Legend />
+                            <Bar dataKey="ventas" name="Ventas ($)" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                    </ResponsiveContainer>
+                </div>
             </div>
 
             {showLowStockModal && (
-                <div className="modal-overlay" style={{
-                    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                    backgroundColor: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
-                }}>
-                    <div className="card" style={{ width: '90%', maxWidth: '500px', maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
+                <div className="modal-overlay" onClick={() => setShowLowStockModal(false)}>
+                    <div
+                        className="card"
+                        style={{ width: '100%', maxWidth: '500px', maxHeight: '80dvh', display: 'flex', flexDirection: 'column' }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                             <h3 style={{ color: 'var(--color-danger)', margin: 0 }}>Productos con Stock Bajo</h3>
-                            <button className="btn-icon" onClick={() => setShowLowStockModal(false)} style={{ border: 'none' }}>×</button>
+                            <button className="btn-icon btn-icon--sm" onClick={() => setShowLowStockModal(false)} aria-label="Cerrar">✕</button>
                         </div>
                         <div style={{ overflowY: 'auto' }}>
                             <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                                 {stats.lowStockProducts.map(p => (
-                                    <li key={p.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.8rem 0', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                                    <li key={p.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', padding: '0.8rem 0', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                                         <span>{p.name}</span>
-                                        <span style={{ color: 'var(--color-danger)', fontWeight: 'bold' }}>
+                                        <span style={{ color: 'var(--color-danger)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>
                                             {p.quantity} unid. (Mín: {p.min_stock || p.minStock || 5})
                                         </span>
                                     </li>

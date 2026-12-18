@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
+import { BrandLogo } from './BrandLogo';
 
 export function Auth() {
     const [loading, setLoading] = useState(false);
@@ -37,21 +38,15 @@ export function Auth() {
     };
 
     return (
-        <div style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '100vh',
-            backgroundColor: 'var(--color-bg-primary)'
-        }}>
-            <div className="card" style={{ width: '100%', maxWidth: '400px', padding: '2rem' }}>
-                <h1 style={{ textAlign: 'center', marginBottom: '1.5rem', color: 'var(--color-primary)' }}>
-                    {isLogin ? 'Iniciar Sesión' : 'Registrarse'}
-                </h1>
+        <div className="auth-wrapper">
+            <div className="card auth-card">
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.25rem' }}>
+                    <BrandLogo size="sm" />
+                </div>
 
-                <h1 style={{ textAlign: 'center', marginBottom: '1.5rem', color: 'var(--color-primary)' }}>
+                <h2 style={{ textAlign: 'center', marginBottom: '1.5rem', color: 'var(--color-text-primary)', fontSize: '1.35rem' }}>
                     {isLogin ? 'Iniciar Sesión' : 'Registrarse'}
-                </h1>
+                </h2>
 
                 <form onSubmit={handleAuth}>
                     <div className="form-group">

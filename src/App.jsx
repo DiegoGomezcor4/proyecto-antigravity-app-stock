@@ -9,10 +9,11 @@ import { CustomerManager } from './components/CustomerManager'
 import { SalesRegister } from './components/SalesRegister'
 import { SalesReport } from './components/SalesReport'
 import { Dashboard } from './components/Dashboard'
+import { BrandLogo } from './components/BrandLogo'
 import { useStockUpdates } from './hooks/useStockUpdates'
 import { useCustomers } from './hooks/useCustomers'
 import { useSales } from './hooks/useSales'
-import { Toaster } from 'sonner'
+import { Toaster, toast } from 'sonner'
 
 function App() {
   const [session, setSession] = useState(null);
@@ -125,7 +126,7 @@ function App() {
               />
             </aside>
             <section>
-              <div className="card" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div className="card section-header-card">
                 <h2>Inventario Actual</h2>
                 <span style={{ color: 'var(--color-text-secondary)' }}>
                   {products.length} {products.length === 1 ? 'producto' : 'productos'}
@@ -160,7 +161,7 @@ function App() {
       case 'reports':
         return (
           <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-            <h2>Reporte de Ventas y Ganancias</h2>
+            <h2 className="dashboard-title">Reporte de Ventas y Ganancias</h2>
             <SalesReport sales={sales} onVoid={handleVoidSale} />
           </div>
         );
@@ -170,25 +171,42 @@ function App() {
   };
 
   return (
-    <div className="app-container">
-      <Toaster position="top-right" richColors />
+    <div className="app-container app-container--admin">
+      <Toaster position="top-center" richColors />
       <header className="app-header">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ flex: 1 }}></div>
-          <h1 style={{ flex: 2 }}>Gestión de Stock</h1>
-          <div style={{ flex: 1, textAlign: 'right' }}>
-            <button onClick={handleLogout} className="btn-danger-outline" style={{ fontSize: '0.8rem' }}>
-              Cerrar Sesión
+        <div className="admin-header-bar">
+          <div className="admin-header-spacer"></div>
+          <div className="admin-header-brand">
+            <BrandLogo size="md" subtitle="Gestión de Stock" />
+          </div>
+          <div className="admin-header-actions">
+            <button onClick={handleLogout} className="btn-danger-outline">
+              Salir
             </button>
           </div>
         </div>
 
-        <nav className="main-nav">
-          <button className={`nav-btn ${currentView === 'dashboard' ? 'active' : ''}`} onClick={() => setCurrentView('dashboard')}>🏠 Inicio</button>
-          <button className={`nav-btn ${currentView === 'inventory' ? 'active' : ''}`} onClick={() => setCurrentView('inventory')}>📦 Inventario</button>
-          <button className={`nav-btn ${currentView === 'sales' ? 'active' : ''}`} onClick={() => setCurrentView('sales')}>💰 Ventas</button>
-          <button className={`nav-btn ${currentView === 'customers' ? 'active' : ''}`} onClick={() => setCurrentView('customers')}>👥 Clientes</button>
-          <button className={`nav-btn ${currentView === 'reports' ? 'active' : ''}`} onClick={() => setCurrentView('reports')}>📊 Reportes</button>
+        <nav className="main-nav" aria-label="Navegación principal">
+          <button className={`nav-btn ${currentView === 'dashboard' ? 'active' : ''}`} onClick={() => setCurrentView('dashboard')}>
+            <span className="nav-btn__icon">🏠</span>
+            <span className="nav-btn__label">Inicio</span>
+          </button>
+          <button className={`nav-btn ${currentView === 'inventory' ? 'active' : ''}`} onClick={() => setCurrentView('inventory')}>
+            <span className="nav-btn__icon">📦</span>
+            <span className="nav-btn__label">Stock</span>
+          </button>
+          <button className={`nav-btn ${currentView === 'sales' ? 'active' : ''}`} onClick={() => setCurrentView('sales')}>
+            <span className="nav-btn__icon">💰</span>
+            <span className="nav-btn__label">Ventas</span>
+          </button>
+          <button className={`nav-btn ${currentView === 'customers' ? 'active' : ''}`} onClick={() => setCurrentView('customers')}>
+            <span className="nav-btn__icon">👥</span>
+            <span className="nav-btn__label">Clientes</span>
+          </button>
+          <button className={`nav-btn ${currentView === 'reports' ? 'active' : ''}`} onClick={() => setCurrentView('reports')}>
+            <span className="nav-btn__icon">📊</span>
+            <span className="nav-btn__label">Reportes</span>
+          </button>
         </nav>
       </header>
 

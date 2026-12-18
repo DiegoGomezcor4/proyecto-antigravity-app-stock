@@ -69,51 +69,37 @@ export function ProductList({ products, onDelete, onUpdateStock, onEdit }) {
 
     return (
         <div className="product-list-container">
-            <div className="search-bar" style={{ marginBottom: '1rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+            <div className="search-toolbar">
                 <input
                     type="text"
                     placeholder="Buscar producto..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{
-                        flex: 1,
-                        minWidth: '250px',
-                        padding: '0.8rem',
-                        borderRadius: '8px',
-                        border: '1px solid var(--color-border)',
-                        backgroundColor: 'var(--color-bg-card)',
-                        color: 'var(--color-text)'
-                    }}
+                    className="search-toolbar__input"
                 />
                 <select
                     value={stockFilter}
                     onChange={(e) => setStockFilter(e.target.value)}
-                    style={{
-                        padding: '0.8rem',
-                        borderRadius: '8px',
-                        border: '1px solid var(--color-border)',
-                        backgroundColor: 'var(--color-bg-card)',
-                        color: 'var(--color-text)',
-                        minWidth: '180px',
-                        cursor: 'pointer'
-                    }}
+                    className="search-toolbar__select"
                 >
-                    <option value="all" style={{ color: 'black' }}>Todos los productos</option>
-                    <option value="in_stock" style={{ color: 'black' }}>Con stock</option>
-                    <option value="out_of_stock" style={{ color: 'black' }}>Sin stock</option>
+                    <option value="all">Todos los productos</option>
+                    <option value="in_stock">Con stock</option>
+                    <option value="out_of_stock">Sin stock</option>
                 </select>
                 <div className="view-toggle">
-                    <button 
-                        className={viewMode === 'grid' ? 'active' : ''} 
+                    <button
+                        className={viewMode === 'grid' ? 'active' : ''}
                         onClick={() => setViewMode('grid')}
                         title="Vista Cuadrícula"
+                        aria-label="Vista Cuadrícula"
                     >
                         ⊞
                     </button>
-                    <button 
-                        className={viewMode === 'list' ? 'active' : ''} 
+                    <button
+                        className={viewMode === 'list' ? 'active' : ''}
                         onClick={() => setViewMode('list')}
                         title="Vista Lista"
+                        aria-label="Vista Lista"
                     >
                         ☰
                     </button>
