@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { formatCurrency } from '../lib/formatters';
 
 export function ImageLightbox({ product, onClose, onAddToCart }) {
     useEffect(() => {
@@ -50,7 +51,12 @@ export function ImageLightbox({ product, onClose, onAddToCart }) {
 
                 <div className="lightbox-details">
                     <div className="lightbox-details__header">
-                        <h3>{product.name}</h3>
+                        <div>
+                            {product.category && (
+                                <span className="product-category-tag">{product.category}</span>
+                            )}
+                            <h3>{product.name}</h3>
+                        </div>
                         <span className={`stock-badge ${isAvailable ? 'in-stock' : 'low-stock'}`}>
                             {onAddToCart
                                 ? (isAvailable ? 'Disponible' : 'Agotado')
@@ -59,7 +65,7 @@ export function ImageLightbox({ product, onClose, onAddToCart }) {
                     </div>
 
                     <p className="lightbox-details__price">
-                        ${Number(product.price).toFixed(2)}
+                        {formatCurrency(product.price)}
                     </p>
 
                     {product.description && (

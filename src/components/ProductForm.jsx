@@ -1,56 +1,43 @@
-import { useState, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { toast } from 'sonner';
+import { uploadProductImage } from '../lib/imageUpload';
+import { formatCurrency } from '../lib/formatters';
 
-export function ProductForm({ onAdd, onUpdate, editingProduct, onCancelEdit }) {
-    const defaultState = {
-        name: '',
-        quantity: '',
-        price: '',
-        cost: '',
-        minStock: '5',
-        image: '',
-        description: ''
-    };
+const DEFAULT_STATE = {
+    name: '',
+    category: '',
+    quantity: '',
+    price: '',
+    cost: '',
+    minStock: '5',
+    image: '',
+    description: ''
+};
 
-    const [formData, setFormData] = useState(defaultState);
-
-    useEffect(() => {
-        if (editingProduct) {
-            setFormData({
-                name: editingProduct.name,
-                quantity: editingProduct.quantity,
-                price: editingProduct.price,
-                cost: editingProduct.cost || '',
-                minStock: editingProduct.min_stock || editingProduct.minStock || 5,
-                image: editingProduct.image || '',
-                description: editingProduct.description || ''
-            });
-        } else {
-            setFormData(defaultState);
-        }
-    }, [editingProduct]);
+export function ProductForm({ onAdd, existingCategories = [] }) {
+    const [formData, setFormData] = useState(DEFAULT_STATE);
+    const [uploadingImage, setUploadingImage] = useState(false);
+    const fileInputRef = useRef(null);
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        if (!formData.name || !formData.quantity) return;
+        if (!formData.name || formData.quantity === '') return;
 
         const productData = {
             ...formData,
-            quantity: Number(formData.quantity),
-            price: Number(formData.price) || 0,
-            cost: Number(formData.cost) || 0,
-            minStock: Number(formData.minStock) || 0
+            name: formData.name.trim(),
+            category: formData.category.trim(),
+            image: formData.image.trim(),
+            description: formData.description.trim(),
+            quantity: Math.max(0, Number(formData.quantity) || 0),
+            price: Math.max(0, Number(formData.price) || 0),
+            cost: Math.max(0, Number(formData.cost) || 0),
+            minStock: Math.max(0, Number(formData.minStock) || 0)
         };
 
-        if (editingProduct) {
-            onUpdate(editingProduct.id, productData);
-            toast.success('Producto actualizado');
-        } else {
-            onAdd(productData);
-            toast.success('Producto agregado');
-        }
-
-        setFormData(defaultState);
+        onAdd(productData);
+        toast.success('Producto agregado');
+        setFormData(DEFAULT_STATE);
     };
 
     const handleChange = (e) => {
@@ -58,12 +45,29 @@ export function ProductForm({ onAdd, onUpdate, editingProduct, onCancelEdit }) {
         setFormData(prev => ({ ...prev, [name]: value }));
     };
 
+    const handleFileUpload = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setUploadingImage(true);
+        try {
+            const publicUrl = await uploadProductImage(file);
+            setFormData(prev => ({ ...prev, image: publicUrl }));
+            toast.success('Foto subida correctamente');
+        } catch (err) {
+            toast.error(err.message || 'Error al subir la foto');
+        } finally {
+            setUploadingImage(false);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+        }
+    };
+
     const handleMarginChange = (e) => {
         const marginValue = e.target.value;
         const cost = Number(formData.cost) || 0;
 
         if (!marginValue) {
-            setFormData(prev => ({ ...prev, price: cost })); // If no margin, price equals cost
+            setFormData(prev => ({ ...prev, price: cost }));
             return;
         }
 
@@ -72,18 +76,13 @@ export function ProductForm({ onAdd, onUpdate, editingProduct, onCancelEdit }) {
 
         setFormData(prev => ({
             ...prev,
-            price: newPrice.toFixed(2) // Keep 2 decimal places
+            price: newPrice.toFixed(2)
         }));
     };
 
-    // Calculate current margin percent based on price and cost for display/default value
-    // Formula: Margin% = ((Price - Cost) / Cost) * 100
     const cost = Number(formData.cost) || 0;
     const price = Number(formData.price) || 0;
 
-    // Calculate display margin. 
-    // If cost is 0, margin is technically infinite or undefined, define as 0 or 100 based on price? 
-    // If price exists and cost is 0, it's 100% profit (infinite markup). Let's handle gracefully.
     const currentMarginPercent = (cost > 0 && price > 0)
         ? (((price - cost) / cost) * 100).toFixed(1)
         : (cost === 0 && price > 0 ? '100' : '0');
@@ -91,39 +90,83 @@ export function ProductForm({ onAdd, onUpdate, editingProduct, onCancelEdit }) {
     const marginAmount = price - cost;
 
     return (
-        <form onSubmit={handleSubmit} className="product-form card" style={editingProduct ? { border: '1px solid var(--color-primary)' } : {}}>
+        <form onSubmit={handleSubmit} className="product-form card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                <h2>{editingProduct ? 'Editar Producto' : 'Agregar Producto'}</h2>
-                {editingProduct && (
-                    <button type="button" onClick={onCancelEdit} style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer' }}>
-                        Cancelar
-                    </button>
-                )}
+                <h2>Agregar Producto</h2>
             </div>
 
             <div className="form-group">
-                <label htmlFor="name">Nombre Concepto</label>
+                <label htmlFor="name">Nombre del Producto</label>
                 <input
                     type="text"
                     id="name"
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
-                    placeholder="Ej: Laptop Gaming"
+                    placeholder="Ej: Auriculares Gamer RGB"
                     required
                 />
             </div>
 
             <div className="form-group">
-                <label htmlFor="image">URL de Imagen (Opcional)</label>
+                <label htmlFor="category">Categoría (Opcional)</label>
+                <input
+                    type="text"
+                    id="category"
+                    name="category"
+                    list="product-categories-list"
+                    value={formData.category}
+                    onChange={handleChange}
+                    placeholder="Ej: Periféricos, Accesorios, Figuras..."
+                />
+                <datalist id="product-categories-list">
+                    {existingCategories.map((cat) => (
+                        <option key={cat} value={cat} />
+                    ))}
+                </datalist>
+            </div>
+
+            <div className="form-group">
+                <label htmlFor="image">Foto del Producto</label>
+                <div className="image-upload-row">
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileUpload}
+                        style={{ display: 'none' }}
+                    />
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        disabled={uploadingImage}
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        {uploadingImage ? 'Subiendo foto...' : '📷 Subir o sacar foto'}
+                    </button>
+                </div>
                 <input
                     type="url"
                     id="image"
                     name="image"
                     value={formData.image}
                     onChange={handleChange}
-                    placeholder="https://ejemplo.com/imagen.jpg"
+                    placeholder="O pegá una URL: https://ejemplo.com/imagen.jpg"
+                    style={{ marginTop: '0.5rem' }}
                 />
+                {formData.image && (
+                    <div className="form-image-preview">
+                        <img src={formData.image} alt="Vista previa" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                        <button
+                            type="button"
+                            className="btn-danger-outline"
+                            style={{ padding: '0.2rem 0.55rem', minHeight: '30px' }}
+                            onClick={() => setFormData(prev => ({ ...prev, image: '' }))}
+                        >
+                            Quitar
+                        </button>
+                    </div>
+                )}
             </div>
 
             <div className="form-row">
@@ -179,7 +222,7 @@ export function ProductForm({ onAdd, onUpdate, editingProduct, onCancelEdit }) {
                         min="0"
                         step="0.1"
                         disabled={!formData.cost || Number(formData.cost) === 0}
-                        title={(!formData.cost || Number(formData.cost) === 0) ? "Ingrese un costo primero" : ""}
+                        title={(!formData.cost || Number(formData.cost) === 0) ? 'Ingrese un costo primero' : ''}
                     />
                 </div>
 
@@ -198,14 +241,8 @@ export function ProductForm({ onAdd, onUpdate, editingProduct, onCancelEdit }) {
             </div>
 
             {(price > 0 || cost > 0) && (
-                <div className="margin-info" style={{
-                    marginBottom: '1rem',
-                    padding: '0.5rem',
-                    backgroundColor: 'rgba(255,255,255,0.05)',
-                    borderRadius: '4px',
-                    fontSize: '0.9rem'
-                }}>
-                    <span>Ganancia Neta: <strong>${marginAmount.toFixed(2)}</strong></span>
+                <div className="inline-edit__profit">
+                    <span>Ganancia Neta: <strong>{formatCurrency(marginAmount)}</strong></span>
                 </div>
             )}
 
@@ -220,8 +257,8 @@ export function ProductForm({ onAdd, onUpdate, editingProduct, onCancelEdit }) {
                 />
             </div>
 
-            <button type="submit" className="btn btn-primary">
-                {editingProduct ? 'Actualizar Producto' : 'Guardar Producto'}
+            <button type="submit" className="btn btn-primary" disabled={uploadingImage}>
+                Guardar Producto
             </button>
         </form>
     );

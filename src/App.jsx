@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import './App.css'
 import { supabase } from './lib/supabase'
 import { Auth } from './components/Auth'
@@ -16,7 +16,8 @@ import { BusinessSettingsModal } from './components/BusinessSettingsModal'
 import { useStockUpdates } from './hooks/useStockUpdates'
 import { useCustomers } from './hooks/useCustomers'
 import { useSales } from './hooks/useSales'
-import { useBusinessSettings } from './hooks/useBusinessSettings'
+import { useBusinessSettings, cleanWhatsAppDigits } from './hooks/useBusinessSettings'
+import { buildSaleReceiptText } from './lib/formatters'
 import { Toaster, toast } from 'sonner'
 
 function isContactUrl() {
@@ -29,6 +30,7 @@ function App() {
   const [session, setSession] = useState(null);
   const [loadingSession, setLoadingSession] = useState(true);
   const [showLogin, setShowLogin] = useState(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [showContactPage, setShowContactPage] = useState(isContactUrl);
 
   const [currentView, setCurrentView] = useState('dashboard'); // dashboard, inventory, sales, customers, reports
@@ -54,9 +56,13 @@ function App() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
-      if (session) setShowLogin(false);
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      } else if (session) {
+        setShowLogin(false);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -95,6 +101,15 @@ function App() {
     }
   };
 
+  const existingCategories = useMemo(() => {
+    const set = new Set();
+    products.forEach((p) => {
+      const cat = (p.category || '').trim();
+      if (cat) set.add(cat);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+  }, [products]);
+
   // Public QR Contact Page (works for both visitors and admin preview)
   if (showContactPage) {
     return (
@@ -109,6 +124,18 @@ function App() {
   }
 
   if (loadingSession) return <div className="app-container" style={{ textAlign: 'center', marginTop: '5rem' }}>Cargando...</div>;
+
+  if (isPasswordRecovery) {
+    return (
+      <div className="app-container">
+        <Toaster position="top-center" richColors />
+        <Auth
+          isRecovery
+          onRecoveryComplete={() => setIsPasswordRecovery(false)}
+        />
+      </div>
+    );
+  }
 
   if (!session) {
     if (showLogin) {
@@ -219,6 +246,23 @@ function App() {
         updateProduct(currentProduct.id, { quantity: Math.max(0, currentProduct.quantity - item.quantity) });
       }
     });
+
+    const customer = customers.find((c) => c.id === saleData.customerId);
+    const receiptText = buildSaleReceiptText(saleData, {
+      businessName: businessSettings?.business_name || 'GeeksyStockWeb',
+      customerName: customer ? customer.name : 'Consumidor Final'
+    });
+    const customerPhone = cleanWhatsAppDigits(customer?.contact);
+    const receiptUrl = customerPhone
+      ? `https://wa.me/${customerPhone}?text=${encodeURIComponent(receiptText)}`
+      : `https://wa.me/?text=${encodeURIComponent(receiptText)}`;
+
+    toast.success('Venta registrada', {
+      action: {
+        label: '🧾 Comprobante',
+        onClick: () => window.open(receiptUrl, '_blank')
+      }
+    });
   };
 
   const handleConfirmAdminCartSale = (saleData) => {
@@ -261,6 +305,7 @@ function App() {
           <div className="main-layout">
             <aside className={`inventory-form-aside ${showAddProductForm ? 'is-open' : ''}`}>
               <ProductForm
+                existingCategories={existingCategories}
                 onAdd={(productData) => {
                   addProduct(productData);
                   setShowAddProductForm(false);
@@ -326,7 +371,12 @@ function App() {
         return (
           <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
             <h2 className="dashboard-title">Reporte de Ventas y Ganancias</h2>
-            <SalesReport sales={sales} customers={customers} onVoid={handleVoidSale} />
+            <SalesReport
+              sales={sales}
+              customers={customers}
+              businessSettings={businessSettings}
+              onVoid={handleVoidSale}
+            />
           </div>
         );
       default:

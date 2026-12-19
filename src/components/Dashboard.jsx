@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { formatCurrency } from '../lib/formatters';
 
 export function Dashboard({ products, sales }) {
     const [showLowStockModal, setShowLowStockModal] = useState(false);
@@ -61,11 +62,11 @@ export function Dashboard({ products, sales }) {
             <div className="stats-grid">
                 <div className="card kpi-card" style={{ borderLeft: '4px solid var(--color-primary)' }}>
                     <h3 className="kpi-card__label">Ventas Hoy</h3>
-                    <p className="kpi-card__value">${stats.revenueToday.toFixed(2)}</p>
+                    <p className="kpi-card__value">{formatCurrency(stats.revenueToday)}</p>
                 </div>
                 <div className="card kpi-card" style={{ borderLeft: '4px solid var(--color-success)' }}>
                     <h3 className="kpi-card__label">Ganancia Hoy</h3>
-                    <p className="kpi-card__value">${stats.profitToday.toFixed(2)}</p>
+                    <p className="kpi-card__value">{formatCurrency(stats.profitToday)}</p>
                 </div>
                 <div
                     className={`card kpi-card ${stats.lowStockCount > 0 ? 'kpi-card--clickable' : ''}`}

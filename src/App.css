@@ -1465,12 +1465,12 @@ select:focus {
   padding: 0.4rem 0.75rem;
   border-radius: var(--radius-md);
   border: none;
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
   color: white;
   font-weight: 600;
   font-size: 0.84rem;
   white-space: nowrap;
-  box-shadow: 0 3px 10px rgba(234, 88, 12, 0.3);
+  box-shadow: 0 3px 10px rgba(14, 165, 233, 0.32);
   transition: transform 0.1s, opacity 0.2s, filter 0.2s;
 }
 
@@ -1488,9 +1488,9 @@ select:focus {
 }
 
 .btn-add-cart {
-  background: linear-gradient(135deg, #f97316, #ea580c);
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
   color: white;
-  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+  box-shadow: 0 4px 12px rgba(14, 165, 233, 0.32);
 }
 
 .btn-add-cart:hover {
@@ -1930,6 +1930,281 @@ a.contact-info-item:hover {
   .qr-preview-box {
     flex-direction: column;
     text-align: center;
+  }
+}
+
+/* =====================================================
+   V2 IMPROVEMENTS — CATEGORIES, UPLOADS, DISCOUNTS, REPORTS
+   ===================================================== */
+
+.sort-select {
+  width: auto;
+  min-width: 112px;
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+/* Horizontal Scrollable Category Chips */
+.category-chips {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.15rem 0 0.75rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.category-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.category-chip {
+  flex-shrink: 0;
+  padding: 0.42rem 0.9rem;
+  min-height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.category-chip:hover {
+  color: var(--color-text-primary);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.category-chip.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: white;
+}
+
+.product-category-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  margin-bottom: 0.25rem;
+}
+
+.form-image-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.55rem;
+  padding: 0.5rem;
+  border-radius: var(--radius-md);
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.form-image-preview img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* Discount / Surcharge Controls */
+.discount-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.discount-chips {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  flex: 1;
+}
+
+.discount-chip {
+  padding: 0.35rem 0.6rem;
+  min-height: 36px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--color-bg-primary);
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.discount-chip.active {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: white;
+}
+
+.discount-input {
+  width: 78px !important;
+  text-align: center;
+  padding: 0.45rem !important;
+  min-height: 36px;
+}
+
+/* Upgraded Reports Toolbar, Insights & Details */
+.report-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.15rem;
+  padding: 1rem;
+}
+
+.report-period-chips {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.report-period-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.report-toolbar__right {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.report-insights-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.payment-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.payment-breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: rgba(15, 23, 42, 0.5);
+  font-size: 0.9rem;
+}
+
+.top-product-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-product-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.2);
+  color: #60a5fa;
+  font-size: 0.74rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.sales-table__row {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.sales-table__row:hover,
+.sales-table__row.is-expanded {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sales-table__detail-row td {
+  background: rgba(15, 23, 42, 0.65);
+  padding: 0.75rem 1rem !important;
+}
+
+.sale-expand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.82rem;
+  color: #60a5fa;
+  font-weight: 500;
+}
+
+.sale-detail-items {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sale-detail-items__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.88rem;
+  color: var(--color-text-primary);
+}
+
+.sale-mobile-card__clickable {
+  cursor: pointer;
+}
+
+.sale-mobile-card__details {
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 768px) {
+  .report-insights-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-toolbar__right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .report-toolbar__right .sort-select {
+    flex: 1;
+  }
+
+  .sort-select {
+    min-width: 96px;
+    font-size: 0.85rem;
+    padding: 0.5rem 0.55rem;
   }
 }
 

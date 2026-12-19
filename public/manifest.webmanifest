@@ -1,0 +1,19 @@
+{
+  "name": "GeeksyStockWeb",
+  "short_name": "GeeksyStock",
+  "description": "Gestión de stock, ventas y catálogo online de GeeksyStockWeb",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/geeksy-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

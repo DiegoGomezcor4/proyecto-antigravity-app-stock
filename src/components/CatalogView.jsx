@@ -1,50 +1,76 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../lib/supabase';
 import { WhatsAppButton } from './WhatsAppButton';
 import { BrandLogo } from './BrandLogo';
 import { ImageLightbox } from './ImageLightbox';
 import { buildWhatsAppUrl } from '../hooks/useBusinessSettings';
+import { formatCurrency } from '../lib/formatters';
 
 export function CatalogView({ onRequestLogin, onOpenContact, businessSettings }) {
     const [products, setProducts] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [stockFilter, setStockFilter] = useState('all');
-    const [sortOrder, setSortOrder] = useState('asc');
+    const [selectedCategory, setSelectedCategory] = useState('all');
+    const [sortBy, setSortBy] = useState('name_asc'); // name_asc | name_desc | price_asc | price_desc
     const [viewMode, setViewMode] = useState('grid');
     const [cart, setCart] = useState([]);
     const [isCartOpen, setIsCartOpen] = useState(false);
     const [previewProduct, setPreviewProduct] = useState(null);
 
-
     useEffect(() => {
+        async function fetchPublicProducts() {
+            let { data, error } = await supabase
+                .from('products')
+                .select('id, name, price, description, image, quantity, category')
+                .order('created_at', { ascending: false });
+
+            // Fallback if 'category' column hasn't been added yet
+            if (error) {
+                const retry = await supabase
+                    .from('products')
+                    .select('id, name, price, description, image, quantity')
+                    .order('created_at', { ascending: false });
+                data = retry.data;
+                error = retry.error;
+            }
+
+            if (error) console.error('Error fetching catalog:', error);
+            else setProducts(data || []);
+        }
+
         fetchPublicProducts();
     }, []);
 
-    async function fetchPublicProducts() {
-        // We fetch all, but in UI we filter/display only what we want.
-        // Ideally, RLS would filter columns, but for now we just don't render sensitive info.
-        const { data, error } = await supabase
-            .from('products')
-            .select('id, name, price, description, image, quantity') // Include quantity just to check availability, but won't show number
-            .order('created_at', { ascending: false });
-
-        if (error) console.error('Error fetching catalog:', error);
-        else setProducts(data || []);
-    }
+    const categories = useMemo(() => {
+        const set = new Set();
+        products.forEach((p) => {
+            const cat = (p.category || '').trim();
+            if (cat) set.add(cat);
+        });
+        return Array.from(set).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+    }, [products]);
 
     const filteredProducts = products
-        .filter(product => {
-            const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
+        .filter((product) => {
+            const q = searchTerm.toLowerCase();
+            const matchesSearch =
+                product.name.toLowerCase().includes(q) ||
+                (product.category || '').toLowerCase().includes(q);
             const matchesStock =
                 stockFilter === 'all' ? true :
                 stockFilter === 'in_stock' ? product.quantity > 0 :
                 product.quantity === 0;
+            const matchesCategory =
+                selectedCategory === 'all' ? true :
+                (product.category || '').trim() === selectedCategory;
 
-            return matchesSearch && matchesStock;
+            return matchesSearch && matchesStock && matchesCategory;
         })
         .sort((a, b) => {
-            const cmp = a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
-            return sortOrder === 'asc' ? cmp : -cmp;
+            if (sortBy === 'name_desc') return b.name.localeCompare(a.name, 'es', { sensitivity: 'base' });
+            if (sortBy === 'price_asc') return (Number(a.price) || 0) - (Number(b.price) || 0);
+            if (sortBy === 'price_desc') return (Number(b.price) || 0) - (Number(a.price) || 0);
+            return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
         });
 
     const addToCart = (product) => {
@@ -76,11 +102,11 @@ export function CatalogView({ onRequestLogin, onOpenContact, businessSettings })
     const handleWhatsAppOrder = () => {
         if (cart.length === 0) return;
 
-        let message = "Hola! Me interesa hacer el siguiente pedido:\n\n";
+        let message = 'Hola! Me interesa hacer el siguiente pedido:\n\n';
         cart.forEach(item => {
-            message += `• ${item.qty}x ${item.name} ($${item.price})\n`;
+            message += `• ${item.qty}x ${item.name} (${formatCurrency(item.price)})\n`;
         });
-        message += `\n*Total Estimado: $${total.toFixed(2)}*`;
+        message += `\n*Total Estimado: ${formatCurrency(total)}*`;
 
         const url = buildWhatsAppUrl(businessSettings?.whatsapp, message);
         window.open(url, '_blank');
@@ -123,7 +149,6 @@ export function CatalogView({ onRequestLogin, onOpenContact, businessSettings })
             </header>
 
             <div className={`catalog-layout ${isCartOpen ? 'catalog-layout--cart-open' : ''}`}>
-                {/* Product Grid / List */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 0 }}>
                     <div className="search-toolbar search-toolbar--with-sort">
                         <input
@@ -137,20 +162,23 @@ export function CatalogView({ onRequestLogin, onOpenContact, businessSettings })
                             value={stockFilter}
                             onChange={(e) => setStockFilter(e.target.value)}
                             className="search-toolbar__select"
+                            aria-label="Filtrar por stock"
                         >
-                            <option value="all">Todos los productos</option>
+                            <option value="all">Todos</option>
                             <option value="in_stock">Con stock</option>
                             <option value="out_of_stock">Sin stock</option>
                         </select>
-                        <button
-                            type="button"
-                            className="sort-toggle-btn"
-                            onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
-                            title={sortOrder === 'asc' ? 'Ordenado A → Z (tocar para Z → A)' : 'Ordenado Z → A (tocar para A → Z)'}
-                            aria-label="Cambiar orden alfabético"
+                        <select
+                            value={sortBy}
+                            onChange={(e) => setSortBy(e.target.value)}
+                            className="sort-select"
+                            aria-label="Ordenar productos"
                         >
-                            {sortOrder === 'asc' ? 'A→Z' : 'Z→A'}
-                        </button>
+                            <option value="name_asc">A → Z</option>
+                            <option value="name_desc">Z → A</option>
+                            <option value="price_asc">Menor $</option>
+                            <option value="price_desc">Mayor $</option>
+                        </select>
                         <div className="view-toggle">
                             <button
                                 className={viewMode === 'grid' ? 'active' : ''}
@@ -171,6 +199,28 @@ export function CatalogView({ onRequestLogin, onOpenContact, businessSettings })
                         </div>
                     </div>
 
+                    {categories.length > 0 && (
+                        <div className="category-chips" role="tablist" aria-label="Categorías">
+                            <button
+                                type="button"
+                                className={`category-chip ${selectedCategory === 'all' ? 'active' : ''}`}
+                                onClick={() => setSelectedCategory('all')}
+                            >
+                                Todos
+                            </button>
+                            {categories.map((cat) => (
+                                <button
+                                    key={cat}
+                                    type="button"
+                                    className={`category-chip ${selectedCategory === cat ? 'active' : ''}`}
+                                    onClick={() => setSelectedCategory(cat)}
+                                >
+                                    {cat}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
                     {filteredProducts.length > 0 && (
                         <div className="catalog-results-meta">
                             <span>
@@ -183,7 +233,7 @@ export function CatalogView({ onRequestLogin, onOpenContact, businessSettings })
                     {filteredProducts.length === 0 ? (
                         <div className="empty-state card">
                             <p style={{ fontSize: '1.1rem' }}>No encontramos lo que buscas.</p>
-                            <small>Prueba con otro término de búsqueda.</small>
+                            <small>Prueba con otro término de búsqueda o categoría.</small>
                         </div>
                     ) : (
                         <div className={viewMode === 'grid' ? 'product-grid' : 'product-list-view'}>
@@ -210,14 +260,19 @@ export function CatalogView({ onRequestLogin, onOpenContact, businessSettings })
                                         )}
                                         <div className="product-info">
                                             <div className="product-header">
-                                                <h3>{product.name}</h3>
+                                                <div>
+                                                    {product.category && (
+                                                        <span className="product-category-tag">{product.category}</span>
+                                                    )}
+                                                    <h3>{product.name}</h3>
+                                                </div>
                                                 {isAvailable ? (
                                                     <span className="stock-badge in-stock">Disponible</span>
                                                 ) : (
                                                     <span className="stock-badge low-stock">Agotado</span>
                                                 )}
                                             </div>
-                                            <p className="product-price">${Number(product.price).toFixed(2)}</p>
+                                            <p className="product-price">{formatCurrency(product.price)}</p>
                                             {product.description && <p className="product-desc">{product.description}</p>}
                                         </div>
 
@@ -235,7 +290,6 @@ export function CatalogView({ onRequestLogin, onOpenContact, businessSettings })
                     )}
                 </div>
 
-                {/* Desktop Sidebar / Mobile Bottom Sheet Cart */}
                 {isCartOpen && (
                     <>
                         <div
@@ -263,7 +317,7 @@ export function CatalogView({ onRequestLogin, onOpenContact, businessSettings })
                                             <li key={item.id} className="cart-drawer__item">
                                                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.5rem' }}>
                                                     <span style={{ fontWeight: '500' }}>{item.name}</span>
-                                                    <span style={{ fontWeight: '600', whiteSpace: 'nowrap' }}>${(item.price * item.qty).toFixed(2)}</span>
+                                                    <span style={{ fontWeight: '600', whiteSpace: 'nowrap' }}>{formatCurrency(item.price * item.qty)}</span>
                                                 </div>
                                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                                     <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -279,7 +333,7 @@ export function CatalogView({ onRequestLogin, onOpenContact, businessSettings })
                                     <div className="cart-drawer__footer">
                                         <div style={{ marginBottom: '1rem', fontSize: '1.2rem', fontWeight: 'bold', display: 'flex', justifyContent: 'space-between' }}>
                                             <span>Total</span>
-                                            <span>${total.toFixed(2)}</span>
+                                            <span>{formatCurrency(total)}</span>
                                         </div>
                                         <button
                                             className="btn"

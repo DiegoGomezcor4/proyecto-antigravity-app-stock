@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 
+export const PAYMENT_METHODS = [
+    'Efectivo',
+    'Transferencia',
+    'Mercado Pago',
+    'Tarjeta',
+    'Otro'
+];
+
 export function useSales() {
     const [sales, setSales] = useState([]);
 
@@ -19,30 +27,34 @@ export function useSales() {
     }, []);
 
     const addSale = async (saleData) => {
-        const saleToInsert = {
+        const baseSale = {
             date: new Date().toISOString(),
-            total: saleData.total,
-            total_cost: saleData.totalCost,
+            total: Number(saleData.total) || 0,
+            total_cost: Number(saleData.totalCost) || 0,
             customer_id: saleData.customerId || null,
-            items: saleData.items,
-            ...(saleData.notes ? { notes: saleData.notes } : {})
+            items: saleData.items
+        };
+
+        const fullSale = {
+            ...baseSale,
+            ...(saleData.notes ? { notes: saleData.notes } : {}),
+            payment_method: saleData.paymentMethod || 'Efectivo',
+            discount_percent: Number(saleData.discountPercent) || 0
         };
 
         const tempId = crypto.randomUUID();
-        setSales(prev => [{ ...saleToInsert, id: tempId }, ...prev]);
+        setSales(prev => [{ ...fullSale, id: tempId }, ...prev]);
 
         let { data, error } = await supabase
             .from('sales')
-            .insert([saleToInsert])
+            .insert([fullSale])
             .select();
 
-        // Fallback if 'notes' column hasn't been added to Supabase yet
-        if (error && saleToInsert.notes) {
-            const fallbackSale = { ...saleToInsert };
-            delete fallbackSale.notes;
+        // Fallback if optional v2 columns haven't been added to Supabase yet
+        if (error) {
             const retry = await supabase
                 .from('sales')
-                .insert([fallbackSale])
+                .insert([baseSale])
                 .select();
             data = retry.data;
             error = retry.error;
@@ -52,7 +64,15 @@ export function useSales() {
             console.error('Error registering sale:', error);
             setSales(prev => prev.filter(s => s.id !== tempId));
         } else if (data && data[0]) {
-            setSales(prev => prev.map(s => s.id === tempId ? { ...data[0], notes: data[0].notes ?? saleData.notes ?? null } : s));
+            setSales(prev => prev.map(s => s.id === tempId
+                ? {
+                    ...data[0],
+                    notes: data[0].notes ?? saleData.notes ?? null,
+                    payment_method: data[0].payment_method ?? saleData.paymentMethod ?? 'Efectivo',
+                    discount_percent: data[0].discount_percent ?? (Number(saleData.discountPercent) || 0)
+                }
+                : s
+            ));
         }
     };
 

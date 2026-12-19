@@ -5,18 +5,18 @@ export function useCustomers() {
     const [customers, setCustomers] = useState([]);
 
     useEffect(() => {
+        async function fetchCustomers() {
+            const { data, error } = await supabase
+                .from('customers')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) console.error('Error fetching customers:', error);
+            else setCustomers(data || []);
+        }
+
         fetchCustomers();
     }, []);
-
-    async function fetchCustomers() {
-        const { data, error } = await supabase
-            .from('customers')
-            .select('*')
-            .order('created_at', { ascending: false });
-
-        if (error) console.error('Error fetching customers:', error);
-        else setCustomers(data || []);
-    }
 
     const addCustomer = async (customer) => {
         const tempId = crypto.randomUUID();

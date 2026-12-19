@@ -3,6 +3,7 @@ import html2canvas from 'html2canvas';
 import QRCode from 'qrcode';
 import { toast } from 'sonner';
 import { buildContactPageUrl, cleanWhatsAppDigits } from '../hooks/useBusinessSettings';
+import { formatCurrency } from '../lib/formatters';
 
 export function ShareStatusModal({ product, businessSettings, onClose }) {
     const templateRef = useRef(null);
@@ -105,7 +106,7 @@ export function ShareStatusModal({ product, businessSettings, onClose }) {
     if (!product) return null;
 
     const shortFileName = `geeksy_${product.name.substring(0, 20).replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
-    const shareCaption = `*${product.name}*\nPrecio: $${Number(product.price).toFixed(2)}\n${product.quantity > 0 ? '✅ Stock disponible' : 'Consultar disponibilidad'}\n📲 Más info y catálogo: ${contactUrl}`;
+    const shareCaption = `*${product.name}*\nPrecio: ${formatCurrency(product.price)}\n${product.quantity > 0 ? '✅ Stock disponible' : 'Consultar disponibilidad'}\n📲 Más info y catálogo: ${contactUrl}`;
 
     const handleDownload = () => {
         if (!previewUrl) return;
@@ -386,7 +387,7 @@ export function ShareStatusModal({ product, businessSettings, onClose }) {
                         flexShrink: 0,
                         boxShadow: '0 14px 30px rgba(59, 130, 246, 0.35)'
                     }}>
-                        ${Number(product.price).toFixed(2)}
+                        {formatCurrency(product.price)}
                     </div>
                 </div>
 

@@ -5,62 +5,78 @@ export function useStockUpdates() {
     const [products, setProducts] = useState([]);
 
     useEffect(() => {
+        async function fetchProducts() {
+            const { data, error } = await supabase
+                .from('products')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) console.error('Error fetching products:', error);
+            else setProducts(data || []);
+        }
+
         fetchProducts();
     }, []);
 
-    async function fetchProducts() {
-        const { data, error } = await supabase
-            .from('products')
-            .select('*')
-            .order('created_at', { ascending: false });
-
-        if (error) console.error('Error fetching products:', error);
-        else setProducts(data || []);
-    }
-
     const addProduct = async (product) => {
-        // Optimistic update
         const tempId = crypto.randomUUID();
         const newProduct = { ...product, id: tempId };
         setProducts(prev => [newProduct, ...prev]);
 
-        // Map frontend camelCase to DB snake_case
         const dbProduct = {
             ...product,
-            min_stock: product.minStock,
-            // Remove camelCase field if Supabase is strict (it ignores usually but cleaner to remove)
+            min_stock: product.minStock
         };
         delete dbProduct.minStock;
 
-        const { data, error } = await supabase
+        let { data, error } = await supabase
             .from('products')
             .insert([dbProduct])
             .select();
 
+        // Fallback if 'category' column hasn't been added to Supabase yet
+        if (error && dbProduct.category !== undefined) {
+            const fallback = { ...dbProduct };
+            delete fallback.category;
+            const retry = await supabase
+                .from('products')
+                .insert([fallback])
+                .select();
+            data = retry.data;
+            error = retry.error;
+        }
+
         if (error) {
             console.error('Error adding product:', error);
-            // Rollback
             setProducts(prev => prev.filter(p => p.id !== tempId));
-        } else {
-            // Replace temp with real data
-            setProducts(prev => prev.map(p => p.id === tempId ? data[0] : p));
+        } else if (data && data[0]) {
+            setProducts(prev => prev.map(p => p.id === tempId ? { ...data[0], category: data[0].category ?? product.category ?? '' } : p));
         }
     };
 
     const updateProduct = async (id, updates) => {
         setProducts(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
 
-        // Prepare updates for DB (snake_case)
         const dbUpdates = { ...updates };
         if (dbUpdates.minStock !== undefined) {
             dbUpdates.min_stock = dbUpdates.minStock;
             delete dbUpdates.minStock;
         }
 
-        const { error } = await supabase
+        let { error } = await supabase
             .from('products')
             .update(dbUpdates)
             .eq('id', id);
+
+        if (error && dbUpdates.category !== undefined) {
+            const fallback = { ...dbUpdates };
+            delete fallback.category;
+            const retry = await supabase
+                .from('products')
+                .update(fallback)
+                .eq('id', id);
+            error = retry.error;
+        }
 
         if (error) console.error('Error updating product:', error);
     };

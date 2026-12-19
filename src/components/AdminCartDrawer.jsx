@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import { PAYMENT_METHODS } from '../hooks/useSales';
+import { formatCurrency } from '../lib/formatters';
+
+const QUICK_ADJUSTMENTS = [-15, -10, -5, 0, 10];
 
 export function AdminCartDrawer({
     isOpen,
@@ -12,6 +16,8 @@ export function AdminCartDrawer({
     onConfirmSale
 }) {
     const [selectedCustomer, setSelectedCustomer] = useState('');
+    const [paymentMethod, setPaymentMethod] = useState('Efectivo');
+    const [discountPercent, setDiscountPercent] = useState(0);
     const [notes, setNotes] = useState('');
 
     useEffect(() => {
@@ -26,7 +32,10 @@ export function AdminCartDrawer({
     if (!isOpen) return null;
 
     const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
-    const grandTotal = cart.reduce((acc, item) => acc + item.subtotal, 0);
+    const subtotalBeforeAdjust = cart.reduce((acc, item) => acc + item.subtotal, 0);
+    const adjustNum = Number(discountPercent) || 0;
+    const adjustmentAmount = subtotalBeforeAdjust * (adjustNum / 100);
+    const grandTotal = Math.max(0, subtotalBeforeAdjust + adjustmentAmount);
     const grandCost = cart.reduce((acc, item) => acc + (item.cost || 0), 0);
     const estimatedProfit = grandTotal - grandCost;
 
@@ -41,6 +50,8 @@ export function AdminCartDrawer({
 
         onConfirmSale({
             customerId: selectedCustomer,
+            paymentMethod,
+            discountPercent: adjustNum,
             notes: notes.trim(),
             items: cart,
             total: grandTotal,
@@ -48,9 +59,10 @@ export function AdminCartDrawer({
         });
 
         setSelectedCustomer('');
+        setPaymentMethod('Efectivo');
+        setDiscountPercent(0);
         setNotes('');
         onClose();
-        toast.success('Venta confirmada y stock actualizado');
     };
 
     return (
@@ -92,11 +104,11 @@ export function AdminCartDrawer({
                                         <div>
                                             <div style={{ fontWeight: '600' }}>{item.product.name}</div>
                                             <small style={{ color: 'var(--color-text-secondary)' }}>
-                                                ${Number(item.product.price).toFixed(2)} c/u · Stock: {item.product.quantity}
+                                                {formatCurrency(item.product.price)} c/u · Stock: {item.product.quantity}
                                             </small>
                                         </div>
                                         <span style={{ fontWeight: '700', whiteSpace: 'nowrap' }}>
-                                            ${item.subtotal.toFixed(2)}
+                                            {formatCurrency(item.subtotal)}
                                         </span>
                                     </div>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -135,40 +147,95 @@ export function AdminCartDrawer({
                         </ul>
 
                         <div className="admin-cart-drawer__checkout">
-                            <div className="form-group" style={{ marginBottom: '0.75rem' }}>
-                                <label htmlFor="admin-cart-customer">Cliente</label>
-                                <select
-                                    id="admin-cart-customer"
-                                    value={selectedCustomer}
-                                    onChange={(e) => setSelectedCustomer(e.target.value)}
-                                >
-                                    <option value="">Consumidor Final</option>
-                                    {customers.map((c) => (
-                                        <option key={c.id} value={c.id}>{c.name}</option>
-                                    ))}
-                                </select>
+                            <div className="form-row" style={{ marginBottom: '0.65rem' }}>
+                                <div className="form-group" style={{ marginBottom: 0 }}>
+                                    <label htmlFor="admin-cart-customer">Cliente</label>
+                                    <select
+                                        id="admin-cart-customer"
+                                        value={selectedCustomer}
+                                        onChange={(e) => setSelectedCustomer(e.target.value)}
+                                    >
+                                        <option value="">Consumidor Final</option>
+                                        {customers.map((c) => (
+                                            <option key={c.id} value={c.id}>{c.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="form-group" style={{ marginBottom: 0 }}>
+                                    <label htmlFor="admin-cart-payment">Medio de Pago</label>
+                                    <select
+                                        id="admin-cart-payment"
+                                        value={paymentMethod}
+                                        onChange={(e) => setPaymentMethod(e.target.value)}
+                                    >
+                                        {PAYMENT_METHODS.map((m) => (
+                                            <option key={m} value={m}>{m}</option>
+                                        ))}
+                                    </select>
+                                </div>
                             </div>
 
-                            <div className="form-group" style={{ marginBottom: '0.85rem' }}>
+                            <div className="form-group" style={{ marginBottom: '0.65rem' }}>
+                                <label htmlFor="admin-cart-discount">Descuento (-) / Recargo (+) %</label>
+                                <div className="discount-row">
+                                    <div className="discount-chips">
+                                        {QUICK_ADJUSTMENTS.map((val) => (
+                                            <button
+                                                key={val}
+                                                type="button"
+                                                className={`discount-chip ${adjustNum === val ? 'active' : ''}`}
+                                                onClick={() => setDiscountPercent(val)}
+                                            >
+                                                {val > 0 ? `+${val}%` : `${val}%`}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <input
+                                        id="admin-cart-discount"
+                                        type="number"
+                                        step="1"
+                                        min="-100"
+                                        max="200"
+                                        value={discountPercent}
+                                        onChange={(e) => setDiscountPercent(e.target.value)}
+                                        className="discount-input"
+                                        aria-label="Porcentaje personalizado"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="form-group" style={{ marginBottom: '0.75rem' }}>
                                 <label htmlFor="admin-cart-notes">Comentarios / Notas (opcional)</label>
                                 <textarea
                                     id="admin-cart-notes"
                                     rows="2"
-                                    placeholder="Ej: Pago en efectivo, transferencia, entrega a domicilio..."
+                                    placeholder="Ej: Seña, entrega a domicilio, comprobante..."
                                     value={notes}
                                     onChange={(e) => setNotes(e.target.value)}
                                 />
                             </div>
 
                             <div className="admin-cart-drawer__summary">
+                                {adjustNum !== 0 && (
+                                    <>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: 'var(--color-text-secondary)' }}>
+                                            <span>Subtotal</span>
+                                            <span>{formatCurrency(subtotalBeforeAdjust)}</span>
+                                        </div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', color: adjustNum < 0 ? '#38bdf8' : '#f59e0b' }}>
+                                            <span>{adjustNum < 0 ? `Descuento (${adjustNum}%)` : `Recargo (+${adjustNum}%)`}</span>
+                                            <span>{adjustmentAmount < 0 ? `-${formatCurrency(Math.abs(adjustmentAmount))}` : `+${formatCurrency(adjustmentAmount)}`}</span>
+                                        </div>
+                                    </>
+                                )}
                                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.2rem', fontWeight: '700' }}>
                                     <span>Total</span>
-                                    <span>${grandTotal.toFixed(2)}</span>
+                                    <span>{formatCurrency(grandTotal)}</span>
                                 </div>
                                 {grandCost > 0 && (
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', color: 'var(--color-success)' }}>
                                         <span>Ganancia estimada</span>
-                                        <span>${estimatedProfit.toFixed(2)}</span>
+                                        <span>{formatCurrency(estimatedProfit)}</span>
                                     </div>
                                 )}
                             </div>
