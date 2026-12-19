@@ -2,14 +2,18 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { WhatsAppButton } from './WhatsAppButton';
 import { BrandLogo } from './BrandLogo';
+import { ImageLightbox } from './ImageLightbox';
+import { buildWhatsAppUrl } from '../hooks/useBusinessSettings';
 
-export function CatalogView({ onRequestLogin }) {
+export function CatalogView({ onRequestLogin, onOpenContact, businessSettings }) {
     const [products, setProducts] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [stockFilter, setStockFilter] = useState('all');
-    const [viewMode, setViewMode] = useState('list');
+    const [sortOrder, setSortOrder] = useState('asc');
+    const [viewMode, setViewMode] = useState('grid');
     const [cart, setCart] = useState([]);
     const [isCartOpen, setIsCartOpen] = useState(false);
+    const [previewProduct, setPreviewProduct] = useState(null);
 
 
     useEffect(() => {
@@ -28,15 +32,20 @@ export function CatalogView({ onRequestLogin }) {
         else setProducts(data || []);
     }
 
-    const filteredProducts = products.filter(product => {
-        const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStock = 
-            stockFilter === 'all' ? true :
-            stockFilter === 'in_stock' ? product.quantity > 0 :
-            product.quantity === 0;
-            
-        return matchesSearch && matchesStock;
-    });
+    const filteredProducts = products
+        .filter(product => {
+            const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesStock =
+                stockFilter === 'all' ? true :
+                stockFilter === 'in_stock' ? product.quantity > 0 :
+                product.quantity === 0;
+
+            return matchesSearch && matchesStock;
+        })
+        .sort((a, b) => {
+            const cmp = a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+            return sortOrder === 'asc' ? cmp : -cmp;
+        });
 
     const addToCart = (product) => {
         setCart(prev => {
@@ -73,7 +82,7 @@ export function CatalogView({ onRequestLogin }) {
         });
         message += `\n*Total Estimado: $${total.toFixed(2)}*`;
 
-        const url = `https://wa.me/5493794145743?text=${encodeURIComponent(message)}`;
+        const url = buildWhatsAppUrl(businessSettings?.whatsapp, message);
         window.open(url, '_blank');
     };
 
@@ -94,6 +103,15 @@ export function CatalogView({ onRequestLogin }) {
                             <span className="cart-trigger-btn__label">Carrito</span>
                             <span className="cart-trigger-btn__badge">{totalItems}</span>
                         </button>
+                        {onOpenContact && (
+                            <button
+                                className="admin-login-btn"
+                                onClick={onOpenContact}
+                                title="Ver contacto y ubicación"
+                            >
+                                📍
+                            </button>
+                        )}
                         <button
                             className="admin-login-btn"
                             onClick={onRequestLogin}
@@ -107,7 +125,7 @@ export function CatalogView({ onRequestLogin }) {
             <div className={`catalog-layout ${isCartOpen ? 'catalog-layout--cart-open' : ''}`}>
                 {/* Product Grid / List */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', minWidth: 0 }}>
-                    <div className="search-toolbar">
+                    <div className="search-toolbar search-toolbar--with-sort">
                         <input
                             type="text"
                             placeholder="Buscar en el catálogo..."
@@ -124,6 +142,15 @@ export function CatalogView({ onRequestLogin }) {
                             <option value="in_stock">Con stock</option>
                             <option value="out_of_stock">Sin stock</option>
                         </select>
+                        <button
+                            type="button"
+                            className="sort-toggle-btn"
+                            onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
+                            title={sortOrder === 'asc' ? 'Ordenado A → Z (tocar para Z → A)' : 'Ordenado Z → A (tocar para A → Z)'}
+                            aria-label="Cambiar orden alfabético"
+                        >
+                            {sortOrder === 'asc' ? 'A→Z' : 'Z→A'}
+                        </button>
                         <div className="view-toggle">
                             <button
                                 className={viewMode === 'grid' ? 'active' : ''}
@@ -144,6 +171,15 @@ export function CatalogView({ onRequestLogin }) {
                         </div>
                     </div>
 
+                    {filteredProducts.length > 0 && (
+                        <div className="catalog-results-meta">
+                            <span>
+                                {filteredProducts.length} {filteredProducts.length === 1 ? 'producto' : 'productos'}
+                            </span>
+                            <span>Tocá una foto para ampliar</span>
+                        </div>
+                    )}
+
                     {filteredProducts.length === 0 ? (
                         <div className="empty-state card">
                             <p style={{ fontSize: '1.1rem' }}>No encontramos lo que buscas.</p>
@@ -156,9 +192,21 @@ export function CatalogView({ onRequestLogin }) {
                                 return (
                                     <div key={product.id} className="product-card card">
                                         {product.image && (
-                                            <div className="product-image-container">
-                                                <img src={product.image} alt={product.name} className="product-image" onError={(e) => e.target.style.display = 'none'} />
-                                            </div>
+                                            <button
+                                                type="button"
+                                                className="product-image-container product-image-trigger"
+                                                onClick={() => setPreviewProduct(product)}
+                                                aria-label={`Ampliar foto de ${product.name}`}
+                                            >
+                                                <img
+                                                    src={product.image}
+                                                    alt={product.name}
+                                                    className="product-image"
+                                                    loading="lazy"
+                                                    onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }}
+                                                />
+                                                <span className="product-image-zoom-hint" aria-hidden="true">🔍</span>
+                                            </button>
                                         )}
                                         <div className="product-info">
                                             <div className="product-header">
@@ -175,8 +223,8 @@ export function CatalogView({ onRequestLogin }) {
 
                                         {isAvailable && (
                                             <div className="product-actions" style={{ justifyContent: 'center' }}>
-                                                <button className="btn btn-primary" onClick={() => addToCart(product)}>
-                                                    Agregar al Carrito
+                                                <button className="btn btn-add-cart" onClick={() => addToCart(product)}>
+                                                    🛒 Agregar
                                                 </button>
                                             </div>
                                         )}
@@ -247,7 +295,12 @@ export function CatalogView({ onRequestLogin }) {
                     </>
                 )}
             </div>
-            {!isCartOpen && <WhatsAppButton />}
+            {!isCartOpen && !previewProduct && <WhatsAppButton whatsapp={businessSettings?.whatsapp} />}
+            <ImageLightbox
+                product={previewProduct}
+                onClose={() => setPreviewProduct(null)}
+                onAddToCart={addToCart}
+            />
         </div>
     );
 }

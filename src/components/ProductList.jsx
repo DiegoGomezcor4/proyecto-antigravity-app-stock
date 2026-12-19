@@ -1,62 +1,95 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
-import html2canvas from 'html2canvas';
+import { ImageLightbox } from './ImageLightbox';
+import { ShareStatusModal } from './ShareStatusModal';
 
-export function ProductList({ products, onDelete, onUpdateStock, onEdit }) {
+export function ProductList({
+    products,
+    onDelete,
+    onUpdateStock,
+    onAddToCart,
+    cart = [],
+    businessSettings
+}) {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusProduct, setStatusProduct] = useState(null);
-    const statusTemplateRef = useRef(null);
+    const [previewProduct, setPreviewProduct] = useState(null);
     const [stockFilter, setStockFilter] = useState('all');
+    const [sortOrder, setSortOrder] = useState('asc'); // 'asc' (A-Z) | 'desc' (Z-A)
     const [viewMode, setViewMode] = useState('list'); // 'grid' | 'list'
 
-    const filteredProducts = products.filter(product => {
-        const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStock = 
-            stockFilter === 'all' ? true :
-            stockFilter === 'in_stock' ? product.quantity > 0 :
-            product.quantity === 0;
-            
-        return matchesSearch && matchesStock;
-    });
+    // Inline editing state
+    const [editingId, setEditingId] = useState(null);
+    const [editForm, setEditForm] = useState(null);
 
-    const handleGenerateStatus = async (product) => {
-        setStatusProduct(product);
-        toast.info('Generando imagen para estado... (puede tardar un momento)');
-        
-        setTimeout(async () => {
-            if (statusTemplateRef.current) {
-                try {
-                    const canvas = await html2canvas(statusTemplateRef.current, {
-                        scale: 1, 
-                        useCORS: true,
-                        allowTaint: true,
-                        backgroundColor: '#ffffff',
-                        width: 1080,
-                        height: 1920,
-                        windowWidth: 1080,
-                        windowHeight: 1920
-                    });
-                    
-                    canvas.toBlob((blob) => {
-                        if (!blob) throw new Error("Could not create blob");
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        const shortName = product.name.substring(0, 15).replace(/\s+/g, '_');
-                        a.download = `estado_${shortName}.png`;
-                        a.click();
-                        URL.revokeObjectURL(url);
-                        toast.success('¡Imagen descargada exitosamente!');
-                        setStatusProduct(null); 
-                    }, 'image/png');
-                } catch (error) {
-                    console.error(error);
-                    toast.error('Error al generar la imagen. Intenta nuevamente.');
-                    setStatusProduct(null);
-                }
-            }
-        }, 1000); // 1 sec delay to ensure image loading 
+    const startEditing = (product) => {
+        setEditingId(product.id);
+        setEditForm({
+            name: product.name || '',
+            quantity: Number(product.quantity) || 0,
+            minStock: Number(product.min_stock ?? product.minStock ?? 5),
+            cost: product.cost ?? '',
+            price: product.price ?? '',
+            image: product.image || '',
+            description: product.description || ''
+        });
     };
+
+    const cancelEditing = () => {
+        setEditingId(null);
+        setEditForm(null);
+    };
+
+    const handleEditChange = (field, value) => {
+        setEditForm((prev) => ({ ...prev, [field]: value }));
+    };
+
+    const handleEditMarginChange = (marginValue) => {
+        setEditForm((prev) => {
+            const costNum = Number(prev.cost) || 0;
+            if (marginValue === '') {
+                return { ...prev, price: costNum };
+            }
+            const newPrice = costNum * (1 + Number(marginValue) / 100);
+            return { ...prev, price: newPrice.toFixed(2) };
+        });
+    };
+
+    const handleSaveEdit = (e, productId) => {
+        e.preventDefault();
+        if (!editForm || !editForm.name.trim()) {
+            toast.error('El nombre del producto es obligatorio');
+            return;
+        }
+
+        onUpdateStock(productId, {
+            name: editForm.name.trim(),
+            quantity: Math.max(0, Number(editForm.quantity) || 0),
+            minStock: Math.max(0, Number(editForm.minStock) || 0),
+            cost: Math.max(0, Number(editForm.cost) || 0),
+            price: Math.max(0, Number(editForm.price) || 0),
+            image: editForm.image.trim(),
+            description: editForm.description.trim()
+        });
+
+        toast.success('Producto actualizado');
+        cancelEditing();
+    };
+
+    const filteredProducts = products
+        .filter((product) => {
+            const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
+            const matchesStock =
+                stockFilter === 'all' ? true :
+                stockFilter === 'in_stock' ? product.quantity > 0 :
+                product.quantity === 0;
+
+            return matchesSearch && matchesStock;
+        })
+        .sort((a, b) => {
+            const cmp = a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+            return sortOrder === 'asc' ? cmp : -cmp;
+        });
 
     if (products.length === 0) {
         return (
@@ -69,7 +102,7 @@ export function ProductList({ products, onDelete, onUpdateStock, onEdit }) {
 
     return (
         <div className="product-list-container">
-            <div className="search-toolbar">
+            <div className="search-toolbar search-toolbar--with-sort">
                 <input
                     type="text"
                     placeholder="Buscar producto..."
@@ -86,8 +119,18 @@ export function ProductList({ products, onDelete, onUpdateStock, onEdit }) {
                     <option value="in_stock">Con stock</option>
                     <option value="out_of_stock">Sin stock</option>
                 </select>
+                <button
+                    type="button"
+                    className="sort-toggle-btn"
+                    onClick={() => setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'))}
+                    title={sortOrder === 'asc' ? 'Ordenado A → Z (tocar para Z → A)' : 'Ordenado Z → A (tocar para A → Z)'}
+                    aria-label="Cambiar orden alfabético"
+                >
+                    {sortOrder === 'asc' ? 'A→Z' : 'Z→A'}
+                </button>
                 <div className="view-toggle">
                     <button
+                        type="button"
                         className={viewMode === 'grid' ? 'active' : ''}
                         onClick={() => setViewMode('grid')}
                         title="Vista Cuadrícula"
@@ -96,6 +139,7 @@ export function ProductList({ products, onDelete, onUpdateStock, onEdit }) {
                         ⊞
                     </button>
                     <button
+                        type="button"
                         className={viewMode === 'list' ? 'active' : ''}
                         onClick={() => setViewMode('list')}
                         title="Vista Lista"
@@ -108,21 +152,185 @@ export function ProductList({ products, onDelete, onUpdateStock, onEdit }) {
 
             {filteredProducts.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--color-text-secondary)' }}>
-                    No se encontraron productos que coincidan con "{searchTerm}"
+                    No se encontraron productos que coincidan con &ldquo;{searchTerm}&rdquo;
                 </div>
             ) : (
                 <div className={viewMode === 'grid' ? 'product-grid' : 'product-list-view'}>
-                    {filteredProducts.map(product => {
-
-                        const minStock = product.minStock || product.min_stock || 5;
+                    {filteredProducts.map((product) => {
+                        const isEditing = editingId === product.id && editForm;
+                        const minStock = product.minStock ?? product.min_stock ?? 5;
                         const isLowStock = product.quantity < minStock;
+                        const cartEntry = cart.find((item) => item.product.id === product.id);
+                        const inCartQty = cartEntry ? cartEntry.quantity : 0;
+
+                        if (isEditing) {
+                            const costVal = Number(editForm.cost) || 0;
+                            const priceVal = Number(editForm.price) || 0;
+                            const marginPercent = (costVal > 0 && priceVal > 0)
+                                ? (((priceVal - costVal) / costVal) * 100).toFixed(1)
+                                : (costVal === 0 && priceVal > 0 ? '100' : '0');
+                            const netProfit = priceVal - costVal;
+
+                            return (
+                                <form
+                                    key={product.id}
+                                    onSubmit={(e) => handleSaveEdit(e, product.id)}
+                                    className="card product-card product-card--editing"
+                                >
+                                    <div className="inline-edit__header">
+                                        <strong>✏️ Editando producto</strong>
+                                        <button
+                                            type="button"
+                                            className="btn-icon btn-icon--sm"
+                                            onClick={cancelEditing}
+                                            aria-label="Cancelar edición"
+                                        >
+                                            ✕
+                                        </button>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>Nombre</label>
+                                        <input
+                                            type="text"
+                                            value={editForm.name}
+                                            onChange={(e) => handleEditChange('name', e.target.value)}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-row">
+                                        <div className="form-group">
+                                            <label>Stock (Cantidad)</label>
+                                            <div className="inline-stock-stepper">
+                                                <button
+                                                    type="button"
+                                                    className="btn-icon"
+                                                    onClick={() => handleEditChange('quantity', Math.max(0, (Number(editForm.quantity) || 0) - 1))}
+                                                    title="Disminuir Stock"
+                                                    aria-label="Disminuir stock"
+                                                >
+                                                    -
+                                                </button>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    value={editForm.quantity}
+                                                    onChange={(e) => handleEditChange('quantity', e.target.value)}
+                                                    style={{ textAlign: 'center', fontWeight: '700' }}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="btn-icon"
+                                                    onClick={() => handleEditChange('quantity', (Number(editForm.quantity) || 0) + 1)}
+                                                    title="Aumentar Stock"
+                                                    aria-label="Aumentar stock"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div className="form-group">
+                                            <label>Stock Mínimo</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                value={editForm.minStock}
+                                                onChange={(e) => handleEditChange('minStock', e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="form-row--3">
+                                        <div className="form-group">
+                                            <label>Costo ($)</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                value={editForm.cost}
+                                                onChange={(e) => handleEditChange('cost', e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Margen %</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.1"
+                                                value={marginPercent}
+                                                onChange={(e) => handleEditMarginChange(e.target.value)}
+                                                disabled={!editForm.cost || Number(editForm.cost) === 0}
+                                            />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Precio ($)</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                value={editForm.price}
+                                                onChange={(e) => handleEditChange('price', e.target.value)}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {(priceVal > 0 || costVal > 0) && (
+                                        <div className="inline-edit__profit">
+                                            Ganancia neta: <strong>${netProfit.toFixed(2)}</strong>
+                                        </div>
+                                    )}
+
+                                    <div className="form-group">
+                                        <label>URL de Imagen</label>
+                                        <input
+                                            type="url"
+                                            value={editForm.image}
+                                            onChange={(e) => handleEditChange('image', e.target.value)}
+                                            placeholder="https://ejemplo.com/imagen.jpg"
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>Descripción</label>
+                                        <textarea
+                                            rows="2"
+                                            value={editForm.description}
+                                            onChange={(e) => handleEditChange('description', e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="inline-edit__actions">
+                                        <button type="button" className="btn btn-secondary" onClick={cancelEditing}>
+                                            Cancelar
+                                        </button>
+                                        <button type="submit" className="btn btn-primary">
+                                            ✓ Guardar cambios
+                                        </button>
+                                    </div>
+                                </form>
+                            );
+                        }
 
                         return (
                             <div key={product.id} className="product-card card">
                                 {product.image && (
-                                    <div className="product-image-container">
-                                        <img src={product.image} alt={product.name} className="product-image" onError={(e) => e.target.style.display = 'none'} />
-                                    </div>
+                                    <button
+                                        type="button"
+                                        className="product-image-container product-image-trigger"
+                                        onClick={() => setPreviewProduct(product)}
+                                        aria-label={`Ampliar foto de ${product.name}`}
+                                    >
+                                        <img
+                                            src={product.image}
+                                            alt={product.name}
+                                            className="product-image"
+                                            loading="lazy"
+                                            onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }}
+                                        />
+                                        <span className="product-image-zoom-hint" aria-hidden="true">🔍</span>
+                                    </button>
                                 )}
 
                                 <div className="product-info">
@@ -142,37 +350,38 @@ export function ProductList({ products, onDelete, onUpdateStock, onEdit }) {
                                 </div>
 
                                 <div className="product-actions">
+                                    {onAddToCart && (
+                                        <button
+                                            type="button"
+                                            className="btn-cart-quick"
+                                            disabled={product.quantity <= 0}
+                                            onClick={() => onAddToCart(product, 1)}
+                                            title={product.quantity > 0 ? 'Agregar 1 unidad al carrito de venta' : 'Sin stock'}
+                                        >
+                                            🛒 +1{inCartQty > 0 ? ` (${inCartQty})` : ''}
+                                        </button>
+                                    )}
                                     <button
+                                        type="button"
                                         className="btn-icon"
-                                        onClick={() => onUpdateStock(product.id, { quantity: product.quantity + 1 })}
-                                        title="Aumentar Stock"
-                                    >
-                                        +
-                                    </button>
-                                    <button
-                                        className="btn-icon"
-                                        onClick={() => onUpdateStock(product.id, { quantity: Math.max(0, product.quantity - 1) })}
-                                        title="Disminuir Stock"
-                                    >
-                                        -
-                                    </button>
-                                    <button
-                                        className="btn-icon"
-                                        onClick={() => onEdit(product)}
-                                        title="Editar"
-                                        style={{ fontSize: '1rem', width: 'auto', padding: '0 0.5rem' }}
+                                        onClick={() => startEditing(product)}
+                                        title="Editar producto y stock"
+                                        aria-label={`Editar ${product.name}`}
                                     >
                                         ✏️
                                     </button>
                                     <button
+                                        type="button"
                                         className="btn-icon"
-                                        onClick={() => handleGenerateStatus(product)}
-                                        title="Crear Imagen para Estado"
-                                        style={{ fontSize: '1rem', width: 'auto', padding: '0 0.5rem', color: '#8b5cf6', borderColor: 'rgba(139, 92, 246, 0.3)' }}
+                                        onClick={() => setStatusProduct(product)}
+                                        title="Abrir imagen para compartir"
+                                        aria-label={`Compartir ${product.name}`}
+                                        style={{ color: '#a78bfa', borderColor: 'rgba(139, 92, 246, 0.35)' }}
                                     >
                                         📸
                                     </button>
                                     <button
+                                        type="button"
                                         className="btn-danger-outline"
                                         onClick={() => {
                                             if (confirm('¿Estás seguro de eliminar este producto?')) {
@@ -190,83 +399,16 @@ export function ProductList({ products, onDelete, onUpdateStock, onEdit }) {
                 </div>
             )}
 
-            {statusProduct && (
-                <div
-                    ref={statusTemplateRef}
-                    style={{
-                        position: 'absolute',
-                        left: '-9999px',
-                        top: 0,
-                        width: '1080px',
-                        height: '1920px',
-                        minWidth: '1080px',
-                        minHeight: '1920px',
-                        background: 'linear-gradient(135deg, #128C7E 0%, #25D366 100%)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: 'white',
-                        fontFamily: 'Inter, sans-serif',
-                        padding: '6rem',
-                        boxSizing: 'border-box'
-                    }}
-                >
-                    <div style={{
-                        background: 'rgba(255, 255, 255, 0.98)',
-                        borderRadius: '60px',
-                        padding: '5rem',
-                        width: '880px',
-                        maxWidth: '880px',
-                        boxShadow: '0 30px 60px rgba(0,0,0,0.4)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: '4rem',
-                        boxSizing: 'border-box'
-                    }}>
-                        {statusProduct.image && (
-                            <img 
-                                src={statusProduct.image} 
-                                alt={statusProduct.name} 
-                                crossOrigin="anonymous"
-                                style={{
-                                    width: '100%',
-                                    height: '900px',
-                                    objectFit: 'contain',
-                                    borderRadius: '30px'
-                                }}
-                            />
-                        )}
-                        <h1 style={{
-                            color: '#111',
-                            fontSize: '4.5rem',
-                            textAlign: 'center',
-                            margin: 0,
-                            lineHeight: '1.2'
-                        }}>
-                            {statusProduct.name.length > 50 ? statusProduct.name.substring(0, 50) + '...' : statusProduct.name}
-                        </h1>
-                        <div style={{
-                            background: '#128C7E',
-                            color: 'white',
-                            padding: '2rem 4rem',
-                            borderRadius: '100px',
-                            fontSize: '6rem',
-                            fontWeight: 'bold',
-                            marginTop: '2rem',
-                            boxShadow: '0 10px 20px rgba(18,140,126,0.3)'
-                        }}>
-                            ${Number(statusProduct.price).toFixed(2)}
-                        </div>
-                        {statusProduct.quantity > 0 && (
-                            <div style={{ color: '#25D366', fontSize: '3rem', fontWeight: 'bold', marginTop: '2rem' }}>
-                                ✓ Stock Disponible
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
+            <ImageLightbox
+                product={previewProduct}
+                onClose={() => setPreviewProduct(null)}
+            />
+
+            <ShareStatusModal
+                product={statusProduct}
+                businessSettings={businessSettings}
+                onClose={() => setStatusProduct(null)}
+            />
         </div>
     );
 }

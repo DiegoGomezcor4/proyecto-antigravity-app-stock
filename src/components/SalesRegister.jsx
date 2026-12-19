@@ -5,6 +5,7 @@ export function SalesRegister({ products, customers, onSell }) {
     const [cart, setCart] = useState([]);
     const [selectedProduct, setSelectedProduct] = useState('');
     const [selectedCustomer, setSelectedCustomer] = useState('');
+    const [notes, setNotes] = useState('');
     const [qty, setQty] = useState(1);
     const [searchTerm, setSearchTerm] = useState('');
 
@@ -52,14 +53,16 @@ export function SalesRegister({ products, customers, onSell }) {
 
         const saleData = {
             customerId: selectedCustomer,
+            notes: notes.trim(),
             items: cart,
             total: cart.reduce((acc, item) => acc + item.subtotal, 0),
-            totalCost: cart.reduce((acc, item) => acc + (item.cost || 0), 0) // Track total cost
+            totalCost: cart.reduce((acc, item) => acc + (item.cost || 0), 0)
         };
 
         onSell(saleData);
         setCart([]);
         setSelectedCustomer('');
+        setNotes('');
         toast.success('Venta registrada con éxito');
     };
 
@@ -138,6 +141,15 @@ export function SalesRegister({ products, customers, onSell }) {
                             </li>
                         ))}
                     </ul>
+                    <div className="form-group" style={{ marginBottom: '1rem' }}>
+                        <label>Comentarios / Notas (Opcional)</label>
+                        <textarea
+                            rows="2"
+                            placeholder="Ej: Pago en efectivo, transferencia, entrega..."
+                            value={notes}
+                            onChange={(e) => setNotes(e.target.value)}
+                        />
+                    </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.2rem', fontWeight: 'bold', marginBottom: '1rem' }}>
                         <span>Total</span>
                         <span>${grandTotal.toFixed(2)}</span>

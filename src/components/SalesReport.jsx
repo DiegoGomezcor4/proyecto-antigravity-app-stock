@@ -1,9 +1,14 @@
-export function SalesReport({ sales, onVoid }) {
+export function SalesReport({ sales, customers = [], onVoid }) {
     const totalSales = sales.reduce((acc, sale) => acc + sale.total, 0);
-    // Fix: Read total_cost (DB) or totalCost (fallback)
     const totalCost = sales.reduce((acc, sale) => acc + (sale.total_cost || sale.totalCost || 0), 0);
     const totalProfit = totalSales - totalCost;
     const marginPercent = totalSales ? ((totalProfit / totalSales) * 100).toFixed(1) : 0;
+
+    const getCustomerName = (customerId) => {
+        if (!customerId) return 'Consumidor Final';
+        const match = customers.find((c) => c.id === customerId);
+        return match ? match.name : 'Cliente';
+    };
 
     return (
         <div className="sales-report">
@@ -34,6 +39,7 @@ export function SalesReport({ sales, onVoid }) {
                                 <thead>
                                     <tr>
                                         <th>Fecha</th>
+                                        <th>Cliente</th>
                                         <th>Items</th>
                                         <th>Total</th>
                                         <th>Ganancia</th>
@@ -44,10 +50,19 @@ export function SalesReport({ sales, onVoid }) {
                                     {sales.map(sale => {
                                         const saleCost = sale.total_cost || sale.totalCost || 0;
                                         const saleProfit = sale.total - saleCost;
+                                        const customerName = getCustomerName(sale.customer_id);
 
                                         return (
                                             <tr key={sale.id}>
-                                                <td>{new Date(sale.date).toLocaleDateString()} {new Date(sale.date).toLocaleTimeString()}</td>
+                                                <td>{new Date(sale.date).toLocaleDateString()} {new Date(sale.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+                                                <td>
+                                                    <div>{customerName}</div>
+                                                    {sale.notes && (
+                                                        <small style={{ color: 'var(--color-text-secondary)', display: 'block' }}>
+                                                            📝 {sale.notes}
+                                                        </small>
+                                                    )}
+                                                </td>
                                                 <td>{sale.items ? sale.items.length : 0} items</td>
                                                 <td>${sale.total.toFixed(2)}</td>
                                                 <td style={{ color: 'var(--color-success)' }}>
@@ -70,6 +85,7 @@ export function SalesReport({ sales, onVoid }) {
                             {sales.map(sale => {
                                 const saleCost = sale.total_cost || sale.totalCost || 0;
                                 const saleProfit = sale.total - saleCost;
+                                const customerName = getCustomerName(sale.customer_id);
 
                                 return (
                                     <div key={sale.id} className="sale-mobile-card">
@@ -77,6 +93,14 @@ export function SalesReport({ sales, onVoid }) {
                                             <span>{new Date(sale.date).toLocaleDateString()} · {new Date(sale.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                             <span>{sale.items ? sale.items.length : 0} items</span>
                                         </div>
+                                        <div style={{ fontSize: '0.86rem', color: 'var(--color-text-primary)', fontWeight: '500' }}>
+                                            👤 {customerName}
+                                        </div>
+                                        {sale.notes && (
+                                            <div style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)' }}>
+                                                📝 {sale.notes}
+                                            </div>
+                                        )}
                                         <div className="sale-mobile-card__bottom">
                                             <div>
                                                 <div style={{ fontSize: '1.15rem', fontWeight: '700' }}>${sale.total.toFixed(2)}</div>

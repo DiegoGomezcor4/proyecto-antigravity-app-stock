@@ -1,9 +1,9 @@
-import React from 'react';
+import { buildWhatsAppUrl } from '../hooks/useBusinessSettings';
 
-export function WhatsAppButton() {
+export function WhatsAppButton({ whatsapp }) {
     return (
         <a
-            href="https://wa.me/5493794145743"
+            href={buildWhatsAppUrl(whatsapp)}
             target="_blank"
             rel="noopener noreferrer"
             className="whatsapp-float"
